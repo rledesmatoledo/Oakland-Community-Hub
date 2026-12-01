@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import AuthShell, { ErrorNotice, SuccessNotice, inputClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
+import AuthShell, { ErrorNotice, SuccessNotice, inputClass, labelClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
 import { Turnstile } from '@marsidev/react-turnstile'
 
 const OAKLAND_ZIPS = ['94601','94602','94603','94604','94605','94606','94607','94608','94609','94610','94611','94612','94613','94614','94615','94617','94618','94619','94620','94621']
@@ -71,14 +71,21 @@ export default function SignupPage() {
 
       {!message && (
         <form onSubmit={handleSignup} className="flex flex-col gap-4">
-          <input type="text" placeholder="Username" aria-label="Username" value={username}
-            onChange={e => setUsername(e.target.value)}
-            className={inputClass} required />
-          <input type="email" placeholder="Email" aria-label="Email" value={email}
-            onChange={e => setEmail(e.target.value)}
-            className={inputClass} required />
-          <div className="flex flex-col gap-1">
-            <input type="password" placeholder="Password" aria-label="Password" value={password}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="username" className={labelClass}>Username</label>
+            <input id="username" type="text" placeholder="Username" aria-label="Username" value={username}
+              onChange={e => setUsername(e.target.value)}
+              className={inputClass} required />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="email" className={labelClass}>Email</label>
+            <input id="email" type="email" placeholder="Email" aria-label="Email" value={email}
+              onChange={e => setEmail(e.target.value)}
+              className={inputClass} required />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="password" className={labelClass}>Password</label>
+            <input id="password" type="password" placeholder="Password" aria-label="Password" value={password}
               onChange={e => setPassword(e.target.value)}
               aria-describedby="password-hint"
               minLength={8}
@@ -87,9 +94,12 @@ export default function SignupPage() {
               At least 8 characters, with uppercase, lowercase, and a number.
             </p>
           </div>
-          <input type="text" placeholder="Oakland zip code (e.g. 94601)" aria-label="Oakland zip code" value={zipCode}
-            onChange={e => setZipCode(e.target.value)}
-            className={inputClass} required />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="zip-code" className={labelClass}>Oakland zip code</label>
+            <input id="zip-code" type="text" placeholder="Oakland zip code (e.g. 94601)" aria-label="Oakland zip code" value={zipCode}
+              onChange={e => setZipCode(e.target.value)}
+              className={inputClass} required />
+          </div>
           <Turnstile
             ref={turnstileRef}
             siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}

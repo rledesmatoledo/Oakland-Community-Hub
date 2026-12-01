@@ -38,12 +38,12 @@ export default function ReplyBar({
           onChange={e => onTextChange(e.target.value)}
           placeholder={replyingTo ? 'Write a reply...' : 'Reply to this post...'}
           aria-label="Reply"
-          className="flex-1 min-w-0 min-h-11 border border-field-border rounded-xl px-3 text-base text-ink placeholder:text-muted outline-none focus:border-brand"
+          className="flex-1 min-w-0 min-h-11 border border-field-border rounded-[10px] px-3 text-base text-ink placeholder:text-muted outline-none focus:border-brand"
         />
         <button
           type="submit"
           disabled={!text.trim() || sending}
-          className="min-h-11 px-5 rounded-full bg-accent text-ink font-semibold flex-shrink-0 disabled:opacity-50"
+          className="min-h-11 px-5 rounded-[10px] bg-accent text-ink font-semibold flex-shrink-0 disabled:opacity-50"
         >
           Send
         </button>

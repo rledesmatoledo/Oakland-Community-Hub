@@ -57,7 +57,7 @@ export default function ComposeView({
         aria-label="Post text"
         rows={6}
         autoFocus
-        className="mt-3 w-full bg-surface border border-field-border rounded-xl p-3 text-base text-ink placeholder:text-muted outline-none focus:border-brand resize-none"
+        className="mt-3 w-full bg-surface border border-field-border rounded-[10px] p-3 text-base text-ink placeholder:text-muted outline-none focus:border-brand resize-none"
       />
 
       <p className="mt-4 border-l-[3px] border-brand pl-3 text-base text-ink">
@@ -81,7 +81,7 @@ export default function ComposeView({
       <button
         onClick={onPost}
         disabled={!content.trim() || posting}
-        className="mt-6 w-full min-h-12 rounded-full bg-accent text-ink text-base font-semibold disabled:opacity-50"
+        className="mt-6 w-full min-h-12 rounded-[10px] bg-accent text-ink text-base font-semibold disabled:opacity-50"
       >
         {posting ? 'Posting...' : 'Post'}
       </button>

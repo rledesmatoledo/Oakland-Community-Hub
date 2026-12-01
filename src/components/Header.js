@@ -15,7 +15,7 @@ export default function Header({ zipCode, loading, onCompose }) {
         </div>
         <button
           onClick={onCompose}
-          className="min-h-11 px-5 rounded-full bg-accent text-ink font-semibold text-base flex-shrink-0"
+          className="min-h-11 px-5 rounded-[10px] bg-accent text-ink font-semibold text-base flex-shrink-0"
         >
           + Post
         </button>

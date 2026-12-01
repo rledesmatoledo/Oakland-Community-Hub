@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import AuthShell, { ErrorNotice, SuccessNotice, inputClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
+import AuthShell, { ErrorNotice, SuccessNotice, inputClass, labelClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
 
 export default function ResetPage() {
   const [password, setPassword] = useState('')
@@ -81,8 +81,10 @@ export default function ResetPage() {
       )}
 
       <form onSubmit={handleReset} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="new-password" className={labelClass}>New password</label>
           <input
+            id="new-password"
             type="password"
             placeholder="New password"
             aria-label="New password"

@@ -2,10 +2,12 @@ import { Wordmark } from './OakLogo'
 
 // Shared look for login, signup, forgot and reset (docs/design.md).
 export const inputClass =
-  'w-full h-12 bg-surface border border-field-border rounded-xl px-4 text-base text-ink placeholder:text-muted outline-none focus:border-brand'
+  'w-full h-12 bg-surface border border-field-border rounded-[10px] px-4 text-base text-ink placeholder:text-muted outline-none focus:border-brand'
+
+export const labelClass = 'text-sm font-medium text-ink'
 
 export const primaryButtonClass =
-  'w-full h-12 rounded-full bg-accent text-ink text-base font-semibold disabled:opacity-50'
+  'w-full h-12 rounded-[10px] bg-accent text-ink text-base font-semibold disabled:opacity-50'
 
 export const linkClass = 'text-brand font-medium hover:underline'
 

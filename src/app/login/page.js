@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import AuthShell, { ErrorNotice, inputClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
+import AuthShell, { ErrorNotice, inputClass, labelClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
 import { Turnstile } from '@marsidev/react-turnstile'
 
 export default function LoginPage() {
@@ -43,24 +43,32 @@ export default function LoginPage() {
       {error && <ErrorNotice>{error}</ErrorNotice>}
 
       <form onSubmit={handleLogin} className="flex flex-col gap-4">
-        <input
-          type="email"
-          placeholder="Email"
-          aria-label="Email"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          className={inputClass}
-          required
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          aria-label="Password"
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          className={inputClass}
-          required
-        />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="email" className={labelClass}>Email</label>
+          <input
+            id="email"
+            type="email"
+            placeholder="Email"
+            aria-label="Email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            className={inputClass}
+            required
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="password" className={labelClass}>Password</label>
+          <input
+            id="password"
+            type="password"
+            placeholder="Password"
+            aria-label="Password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            className={inputClass}
+            required
+          />
+        </div>
         <div className="text-right">
           <Link href="/forgot" className={`text-sm ${linkClass} inline-flex items-center min-h-11`}>Forgot password?</Link>
         </div>

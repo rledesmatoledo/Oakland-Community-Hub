@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import Link from 'next/link'
-import AuthShell, { ErrorNotice, SuccessNotice, inputClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
+import AuthShell, { ErrorNotice, SuccessNotice, inputClass, labelClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
 import { Turnstile } from '@marsidev/react-turnstile'
 
 export default function ForgotPage() {
@@ -49,15 +49,19 @@ export default function ForgotPage() {
       {message && <SuccessNotice>{message}</SuccessNotice>}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <input
-          type="email"
-          placeholder="Email"
-          aria-label="Email"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          className={inputClass}
-          required
-        />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="email" className={labelClass}>Email</label>
+          <input
+            id="email"
+            type="email"
+            placeholder="Email"
+            aria-label="Email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            className={inputClass}
+            required
+          />
+        </div>
 
         <Turnstile
           ref={turnstileRef}

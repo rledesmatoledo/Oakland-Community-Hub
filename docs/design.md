@@ -40,6 +40,8 @@ The visual direction for Oakland Hub. Calm, civic, readable. Content comes first
 - **Active nav tab** = `brand` color for text and icon. No background pill.
 - **Separate content with spacing and 1px dividers**, not boxes.
 - **Only tappable units get a container** (post cards, quick-call buttons): `surface` background, 1px `line` border, 12px radius, **no shadows**.
+- **Buttons and inputs** use a 10px radius (`rounded-[10px]`). No pill-shaped buttons.
+- **Form fields** get a visible label above the input: 14px, `ink`, medium weight.
 - **Category tags** = small 8px colored dot + plain label. No pills.
 - **Tap targets** are at least 44px.
 - **Never:** gradients, glow, emoji, serif fonts, small-caps labels.

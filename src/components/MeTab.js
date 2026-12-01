@@ -59,7 +59,7 @@ export default function MeTab({ profile, loading, onLogout }) {
 
       <button
         onClick={onLogout}
-        className="mt-8 min-h-11 px-5 rounded-full border border-field-border text-base font-medium text-ink"
+        className="mt-8 min-h-11 px-5 rounded-[10px] border border-field-border text-base font-medium text-ink"
       >
         Sign out
       </button>
