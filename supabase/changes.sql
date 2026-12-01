@@ -93,10 +93,11 @@ create or replace view public.feed_posts as
    from public.posts p
    join public.profiles pr on pr.id = p.user_id;
 
--- 6. Oakland zip check (2026-12-01): profiles.zip_code limited to 94601-94621
-alter table public.profiles
-  add constraint profiles_zip_oakland
-  check (zip_code ~ '^946(0[1-9]|1[0-9]|2[01])$') not valid;
+-- 6. Oakland zip check (2026-12-01): profiles.zip_code limited to Oakland residential ZIPs;
+--    replaces the original column check from the first schema
+alter table public.profiles drop constraint if exists profiles_zip_code_check;
+alter table public.profiles drop constraint if exists profiles_zip_oakland;
+alter table public.profiles add constraint profiles_zip_oakland check (zip_code in ('94601','94602','94603','94605','94606','94607','94608','94609','94610','94611','94612','94613','94618','94619','94621','94705')) not valid;
 
 -- 7. Rate limits (2026-12-01): inserts into posts, comments, reports raise RATE_LIMIT when too fast
 create or replace function public.limit_rate() returns trigger

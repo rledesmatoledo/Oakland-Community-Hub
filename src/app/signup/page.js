@@ -6,7 +6,7 @@ import Link from 'next/link'
 import AuthShell, { ErrorNotice, SuccessNotice, inputClass, labelClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
 import { Turnstile } from '@marsidev/react-turnstile'
 
-const OAKLAND_ZIPS = ['94601','94602','94603','94604','94605','94606','94607','94608','94609','94610','94611','94612','94613','94614','94615','94617','94618','94619','94620','94621']
+const OAKLAND_ZIPS = ['94601','94602','94603','94605','94606','94607','94608','94609','94610','94611','94612','94613','94618','94619','94621','94705']
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
