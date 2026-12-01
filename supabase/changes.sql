@@ -92,3 +92,43 @@ create or replace view public.feed_posts as
      (select count(*) from public.comments c where c.post_id = p.id) as comment_count
    from public.posts p
    join public.profiles pr on pr.id = p.user_id;
+
+-- 6. Oakland zip check (2026-12-01): profiles.zip_code limited to 94601-94621
+alter table public.profiles
+  add constraint profiles_zip_oakland
+  check (zip_code ~ '^946(0[1-9]|1[0-9]|2[01])$') not valid;
+
+-- 7. Rate limits (2026-12-01): inserts into posts, comments, reports raise RATE_LIMIT when too fast
+create or replace function public.limit_rate() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  recent int;
+  max_allowed int;
+  window_len interval;
+begin
+  if tg_table_name = 'posts' then
+    max_allowed := 5;  window_len := interval '10 minutes';
+    select count(*) into recent from posts
+      where user_id = new.user_id and created_at > now() - window_len;
+  elsif tg_table_name = 'comments' then
+    max_allowed := 20; window_len := interval '10 minutes';
+    select count(*) into recent from comments
+      where user_id = new.user_id and created_at > now() - window_len;
+  else
+    max_allowed := 10; window_len := interval '1 hour';
+    select count(*) into recent from reports
+      where user_id = new.user_id and created_at > now() - window_len;
+  end if;
+
+  if recent >= max_allowed then
+    raise exception 'RATE_LIMIT: slow down and try again in a few minutes';
+  end if;
+  return new;
+end $$;
+
+create trigger posts_rate_limit before insert on public.posts
+  for each row execute function public.limit_rate();
+create trigger comments_rate_limit before insert on public.comments
+  for each row execute function public.limit_rate();
+create trigger reports_rate_limit before insert on public.reports
+  for each row execute function public.limit_rate();

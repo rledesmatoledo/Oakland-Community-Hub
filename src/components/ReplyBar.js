@@ -1,3 +1,5 @@
+import { RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
+
 // Fixed reply bar at the bottom of Post detail.
 export default function ReplyBar({
   text,
@@ -28,7 +30,9 @@ export default function ReplyBar({
         </div>
       )}
       {error && (
-        <p className="text-sm text-danger pt-1 pb-2">Couldn&apos;t send. Please try again.</p>
+        <p className="text-sm text-danger pt-1 pb-2">
+          {error === 'rate_limit' ? RATE_LIMIT_MESSAGE : <>Couldn&apos;t send. Please try again.</>}
+        </p>
       )}
       <div className="flex gap-2">
         <input

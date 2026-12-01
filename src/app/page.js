@@ -12,6 +12,7 @@ import PostDetail from '@/components/PostDetail'
 import SafetyTab from '@/components/SafetyTab'
 import MeTab from '@/components/MeTab'
 import { FEED_FILTERS } from '@/lib/categories'
+import { isRateLimited } from '@/lib/rateLimit'
 
 function feedPostsQuery(supabase) {
   return supabase
@@ -146,7 +147,7 @@ export default function HomePage() {
     if (error) {
       // Keep the draft so nothing is lost
       console.log(error)
-      setPostError(true)
+      setPostError(isRateLimited(error) ? 'rate_limit' : true)
       return
     }
     setContent('')
@@ -181,7 +182,7 @@ export default function HomePage() {
     if (error) {
       // Keep the text so nothing is lost
       console.log(error)
-      setReplyError(true)
+      setReplyError(isRateLimited(error) ? 'rate_limit' : true)
       return
     }
     setCommentText('')
@@ -199,7 +200,8 @@ export default function HomePage() {
     setReportingPost(null)
     if (error) {
       console.log(error)
-      setReportedPosts(prev => ({ ...prev, [postId]: 'error' }))
+      const status = isRateLimited(error) ? 'rate_limit' : 'error'
+      setReportedPosts(prev => ({ ...prev, [postId]: status }))
     } else {
       setReportedPosts(prev => ({ ...prev, [postId]: 'done' }))
     }

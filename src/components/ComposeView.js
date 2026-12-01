@@ -1,5 +1,6 @@
 import Switch from './Switch'
 import { COMPOSE_CATEGORIES, categoryDisplay } from '@/lib/categories'
+import { RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
 
 // Full-screen compose view, opened from "+ Post" in the header.
 export default function ComposeView({
@@ -75,7 +76,9 @@ export default function ComposeView({
       </div>
 
       {postError && (
-        <p className="mt-4 text-sm text-danger">Couldn&apos;t post. Please try again.</p>
+        <p className="mt-4 text-sm text-danger">
+          {postError === 'rate_limit' ? RATE_LIMIT_MESSAGE : <>Couldn&apos;t post. Please try again.</>}
+        </p>
       )}
 
       <button

@@ -1,4 +1,5 @@
 import DeleteControl from './DeleteControl'
+import { RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
 
 const REPORT_REASONS = [
   { value: 'spam', label: 'Spam' },
@@ -75,6 +76,9 @@ export default function PostActions({
       )}
       {reportStatus === 'error' && (
         <p className="text-sm text-danger mt-1">Couldn&apos;t send report. Please try again.</p>
+      )}
+      {reportStatus === 'rate_limit' && (
+        <p className="text-sm text-danger mt-1">{RATE_LIMIT_MESSAGE}</p>
       )}
     </>
   )
