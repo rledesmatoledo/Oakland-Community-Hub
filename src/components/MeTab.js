@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import Switch from './Switch'
 
 const ALERTS = [
@@ -53,6 +54,12 @@ export default function MeTab({ profile, loading, onLogout }) {
           <li className="py-3 flex items-center justify-between gap-4">
             <p className="text-base text-ink">Language</p>
             <p className="text-base text-muted">English</p>
+          </li>
+          <li>
+            <Link href="/privacy" className="flex items-center justify-between gap-4 min-h-11 py-3 text-base text-brand font-medium">
+              Privacy
+              <span aria-hidden="true">›</span>
+            </Link>
           </li>
         </ul>
       </Section>

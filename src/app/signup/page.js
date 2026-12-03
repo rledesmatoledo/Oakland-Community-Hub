@@ -119,6 +119,9 @@ export default function SignupPage() {
         Already have an account?{' '}
         <Link href="/login" className={linkClass}>Sign in</Link>
       </p>
+      <p className="text-center text-sm mt-2">
+        <Link href="/privacy" className={`inline-flex items-center min-h-11 px-3 ${linkClass}`}>Privacy</Link>
+      </p>
     </AuthShell>
   )
 }
