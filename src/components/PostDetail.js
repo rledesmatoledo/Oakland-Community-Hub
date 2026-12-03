@@ -30,7 +30,7 @@ export default function PostDetail({
   }
 
   return (
-    <div className="px-4 pt-2 pb-48">
+    <div className="px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(12rem+env(safe-area-inset-bottom))]">
       <button onClick={onBack} className="min-h-11 text-base font-medium text-brand">
         ‹ Feed
       </button>

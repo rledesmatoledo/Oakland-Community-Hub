@@ -315,7 +315,7 @@ export default function HomePage() {
 
       <Header zipCode={profile?.zip_code} loading={!profileLoaded} onCompose={openCompose} />
 
-      <div className="p-4 pb-20">
+      <div className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         {activeTab === 'feed' && (
           <div>
             <FeedFilters activeFilter={feedFilter} onFilterChange={setFeedFilter} />

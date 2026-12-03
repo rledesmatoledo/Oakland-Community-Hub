@@ -54,7 +54,7 @@ const TABS = [
 
 export default function BottomNav({ activeTab, onTabChange }) {
   return (
-    <nav className="fixed bottom-0 w-full bg-surface border-t border-line flex">
+    <nav className="fixed bottom-0 w-full bg-surface border-t border-line flex pb-[env(safe-area-inset-bottom)]">
       {TABS.map(tab => (
         <button
           key={tab.key}

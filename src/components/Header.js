@@ -2,7 +2,7 @@ import { Wordmark } from './OakLogo'
 
 export default function Header({ zipCode, loading, onCompose }) {
   return (
-    <header className="bg-canvas border-b border-line px-4 pt-4 pb-4">
+    <header className="bg-canvas border-b border-line px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
       <Wordmark />
 
       <div className="flex items-end justify-between gap-4 mt-4">

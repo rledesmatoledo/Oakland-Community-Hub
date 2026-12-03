@@ -25,7 +25,7 @@ function Email() {
 export default function PrivacyPage() {
   return (
     <main className="min-h-screen bg-canvas text-ink font-body">
-      <div className="max-w-[640px] mx-auto px-4 pt-2 pb-8 text-base leading-relaxed">
+      <div className="max-w-[640px] mx-auto px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] text-base leading-relaxed">
         <BackLink />
         <h1 className="font-display font-extrabold text-3xl tracking-[-0.02em] leading-tight mt-2">Privacy</h1>
         <p className="text-sm text-muted mt-1">Last updated December 2026 · Beta</p>

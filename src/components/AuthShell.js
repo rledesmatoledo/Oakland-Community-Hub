@@ -32,7 +32,7 @@ export function SuccessNotice({ children }) {
 export default function AuthShell({ title, subtitle, children }) {
   return (
     <main className="min-h-screen bg-canvas">
-      <div className="max-w-md mx-auto px-4 py-8">
+      <div className="max-w-md mx-auto px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
         <Wordmark />
         <h1 className="font-display font-extrabold text-3xl text-ink tracking-[-0.02em] leading-tight mt-10">
           {title}

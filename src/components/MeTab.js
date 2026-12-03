@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import InstallRow from './InstallRow'
 import Switch from './Switch'
 
 const ALERTS = [
@@ -63,6 +64,8 @@ export default function MeTab({ profile, loading, onLogout }) {
           </li>
         </ul>
       </Section>
+
+      <InstallRow />
 
       <button
         onClick={onLogout}

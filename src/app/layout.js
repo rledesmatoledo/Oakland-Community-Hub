@@ -17,6 +17,16 @@ export const metadata = {
   title: "Oakland Community Hub",
   description: "A community app for Oakland residents",
   robots: { index: false, follow: false },
+  appleWebApp: {
+    capable: true,
+    title: "Oakland Hub",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport = {
+  themeColor: "#FBFAF7",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }) {

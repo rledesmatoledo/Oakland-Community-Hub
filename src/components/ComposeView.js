@@ -17,7 +17,7 @@ export default function ComposeView({
   postError,
 }) {
   return (
-    <div className="px-4 pt-2 pb-8">
+    <div className="px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between">
         <button onClick={onCancel} className="min-h-11 text-base font-medium text-brand">
           Cancel

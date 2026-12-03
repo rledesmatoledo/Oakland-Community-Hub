@@ -20,7 +20,7 @@ export default function ReplyBar({
         e.preventDefault()
         onSend()
       }}
-      className="fixed bottom-0 inset-x-0 bg-surface border-t border-line px-4 pt-2 pb-2"
+      className="fixed bottom-0 inset-x-0 bg-surface border-t border-line px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
     >
       {replyingTo && (
         <div className="flex items-center justify-between gap-3">
