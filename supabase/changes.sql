@@ -1,5 +1,5 @@
 -- Oakland Community Hub: database changes run manually in the Supabase SQL Editor.
--- Listed in the order they were run. Exact SQL, not reconstructed.
+-- Listed in the order they were run. Exact SQL, not reconstructed, except section 0, as noted there.
 
 -- =====================================================================
 -- SECTION 0: Summer setup (from saved Supabase SQL Editor snippets)
