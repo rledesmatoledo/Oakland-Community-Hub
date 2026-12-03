@@ -1,6 +1,151 @@
 -- Oakland Community Hub: database changes run manually in the Supabase SQL Editor.
 -- Listed in the order they were run. Exact SQL, not reconstructed.
 
+-- =====================================================================
+-- SECTION 0: Summer setup (from saved Supabase SQL Editor snippets)
+-- Already run. DO NOT RE-RUN. Recorded for history only.
+-- Runs after schema-original.sql, before section 1.
+-- Order is approximate. Some policies here (the "using (true)" selects)
+-- were dropped and replaced by section 1's privacy fix (2026-10-30).
+-- created_at columns were changed to timestamptz in section 2.
+-- RLS on profiles/upvotes/comments/reports was likely enabled
+-- in the dashboard; no saved snippet for that.
+-- =====================================================================
+
+-- 0a. Row-Level Security for User Profiles
+create policy "Users can insert their own profile"
+on profiles for insert
+with check (auth.uid() = id);
+
+create policy "Users can view all profiles"   -- replaced in section 1
+on profiles for select
+using (true);
+
+create policy "Users can update their own profile"
+on profiles for update
+using (auth.uid() = id);
+
+-- 0b. Grant Select on Profiles
+grant select on public.profiles to authenticated;
+
+-- 0c. Auto-create profile records on user signup
+-- (replaced in section 3: full_name removed, search_path added)
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, username, full_name, zip_code)
+  values (
+    new.id,
+    new.raw_user_meta_data->>'username',
+    new.raw_user_meta_data->>'full_name',
+    new.raw_user_meta_data->>'zip_code'
+  );
+  return new;
+end;
+$$ language plpgsql security definer;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- 0d. Create Profile for User by Email (one-time backfill for an
+-- account created before the trigger existed)
+insert into profiles (id, username, full_name, zip_code)
+values (
+  (select id from auth.users where email = '<your-email>'),
+  '<username>',
+  '<full name>',
+  '<zip>'
+);
+
+-- 0e. Row-Level Security for Posts
+alter table posts enable row level security;
+
+create policy "Anyone can view posts"   -- replaced in section 1
+on posts for select
+using (true);
+
+create policy "Users can create posts"
+on posts for insert
+with check (auth.uid() = user_id);
+
+-- 0f. Grant Permissions on Posts Table
+grant insert on public.posts to authenticated;
+grant select on public.posts to authenticated;
+
+-- 0g. Enable Anonymous Posts and Track Reactions
+alter table posts add column is_anonymous boolean default false;
+
+create table upvotes (
+  id uuid default gen_random_uuid() primary key,
+  post_id uuid references posts(id) on delete cascade,
+  user_id uuid references profiles(id) on delete cascade,
+  created_at timestamp default now(),
+  unique(post_id, user_id)
+);
+
+create table comments (
+  id uuid default gen_random_uuid() primary key,
+  post_id uuid references posts(id) on delete cascade,
+  user_id uuid references profiles(id) on delete cascade,
+  content text not null,
+  is_anonymous boolean default false,
+  created_at timestamp default now()
+);
+
+create table reports (
+  id uuid default gen_random_uuid() primary key,
+  post_id uuid references posts(id) on delete cascade,
+  user_id uuid references profiles(id) on delete cascade,
+  reason text check (reason in ('spam','misinformation','harassment','inappropriate','other')),
+  created_at timestamp default now(),
+  unique(post_id, user_id)
+);
+
+grant insert, select on public.upvotes to authenticated;
+grant insert, select on public.comments to authenticated;
+grant insert, select on public.reports to authenticated;
+grant insert, select, update on public.posts to authenticated;
+
+-- 0h. Grant permissions on upvotes and comments
+grant insert, select, delete on public.upvotes to authenticated;
+grant insert, select on public.comments to authenticated;
+
+-- 0i. Row-Level Access Controls for Upvotes and Comments
+create policy "Users can insert upvotes"
+on upvotes for insert
+with check (auth.uid() = user_id);
+
+create policy "Users can delete own upvotes"
+on upvotes for delete
+using (auth.uid() = user_id);
+
+create policy "Users can view upvotes"   -- replaced in section 1
+on upvotes for select
+using (true);
+
+create policy "Users can insert comments"
+on comments for insert
+with check (auth.uid() = user_id);
+
+create policy "Users can view comments"   -- replaced in section 1
+on comments for select
+using (true);
+
+-- 0j. RLS Policies for User Reports
+create policy "Users can insert reports"
+on reports for insert
+with check (auth.uid() = user_id);
+
+create policy "Users can view own reports"
+on reports for select
+using (auth.uid() = user_id);
+
+grant insert, select on public.reports to authenticated;
+
+-- 0k. Threaded replies (original snippet not saved; reconstructed)
+alter table comments add column parent_id uuid references comments(id) on delete cascade;
+
 -- 1. Privacy fix (2026-10-30): safe views + own-row rules
 --    Views run with owner rights on purpose (NOT security_invoker):
 --    they show everyone's posts while never exposing user_id.
