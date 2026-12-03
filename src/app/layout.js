@@ -16,6 +16,7 @@ const bodyFont = Public_Sans({
 export const metadata = {
   title: "Oakland Community Hub",
   description: "A community app for Oakland residents",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }) {
