@@ -40,7 +40,7 @@ export default function PrivacyPage() {
 
           <Section title="What we collect">
             <List>
-              <li>Your email and password. The password is encrypted, and we can&apos;t see it.</li>
+              <li>Your email and password. Your password is stored in scrambled form, so we can&apos;t see it.</li>
               <li>Your username and Oakland zip code.</li>
               <li>What you post: posts, comments, upvotes, and reports.</li>
             </List>
@@ -81,8 +81,9 @@ export default function PrivacyPage() {
 
           <Section title="Legal requests">
             <p>
-              We don&apos;t share your information with anyone unless the law requires it. Because
-              we collect so little, there is little we could share.
+              Other than the services listed above, we don&apos;t share your information with
+              anyone unless the law requires it. Because we collect so little, there is little we
+              could share.
             </p>
           </Section>
 
@@ -94,7 +95,15 @@ export default function PrivacyPage() {
           </Section>
 
           <Section title="Who can use Oakland Hub">
-            <p>You must be at least 13 years old.</p>
+            <p>You must be at least 18 years old.</p>
+          </Section>
+
+          <Section title="Changes to this page">
+            <p>
+              If we change how Oakland Hub handles your information, we&apos;ll update this page and
+              the &quot;Last updated&quot; date. For big changes, we&apos;ll also post a notice in
+              the app.
+            </p>
           </Section>
 
           <Section title="Contact">

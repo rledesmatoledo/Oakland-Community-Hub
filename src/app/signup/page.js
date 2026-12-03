@@ -13,6 +13,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
   const [zipCode, setZipCode] = useState('')
+  const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
@@ -27,6 +28,11 @@ export default function SignupPage() {
 
     if (!OAKLAND_ZIPS.includes(zipCode)) {
       setError('This app is for Oakland residents only. Please enter a valid Oakland zip code.')
+      return
+    }
+
+    if (!agreed) {
+      setError("Please confirm you're 18 or older to continue.")
       return
     }
 
@@ -99,6 +105,17 @@ export default function SignupPage() {
             <input id="zip-code" type="text" placeholder="Oakland zip code (e.g. 94601)" aria-label="Oakland zip code" value={zipCode}
               onChange={e => setZipCode(e.target.value)}
               className={inputClass} required />
+          </div>
+          {/* aria-required, not required: the browser's own popup would hide our error */}
+          <div className="flex items-center gap-3 min-h-11">
+            <input id="agree" type="checkbox" checked={agreed}
+              onChange={e => setAgreed(e.target.checked)}
+              aria-required="true"
+              className="w-5 h-5 flex-shrink-0 accent-brand border-field-border" />
+            <label htmlFor="agree" className="flex-1 min-h-11 py-2.5 text-sm font-medium text-ink cursor-pointer">
+              I&apos;m at least 18 and agree to the{' '}
+              <Link href="/privacy" target="_blank" className={`${linkClass} inline-block py-3 -my-3`}>Privacy page</Link>
+            </label>
           </div>
           <Turnstile
             ref={turnstileRef}
