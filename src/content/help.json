@@ -25,12 +25,12 @@
     "rows": [
       {
         "title": "Food & groceries",
-        "description": "Free groceries, hot meals, and CalFresh help",
+        "description": "Free groceries, hot meals, and food pantries",
         "url": "https://www.oaklandca.gov/Community/Food-Services/Food-Distribution-in-Oakland"
       },
       {
         "title": "Housing",
-        "description": "Shelter, rent help, and tenant support",
+        "description": "Rent help, eviction defense, and tenant support",
         "url": "https://www.oaklandca.gov/Community/Housing-Programs-Support/Accessing-Affordable-Housing/Housing-Resource-Center"
       }
     ]
