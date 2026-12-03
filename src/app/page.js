@@ -7,6 +7,7 @@ import Header from '@/components/Header'
 import FeedFilters from '@/components/FeedFilters'
 import HelpTab from '@/components/HelpTab'
 import ComposeView from '@/components/ComposeView'
+import InstallPrompt from '@/components/InstallPrompt'
 import PostCard from '@/components/PostCard'
 import PostDetail from '@/components/PostDetail'
 import SafetyTab from '@/components/SafetyTab'
@@ -318,6 +319,7 @@ export default function HomePage() {
       <div className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         {activeTab === 'feed' && (
           <div>
+            {user && <InstallPrompt />}
             <FeedFilters activeFilter={feedFilter} onFilterChange={setFeedFilter} />
 
             {posts.length === 0 ? (

@@ -1,4 +1,5 @@
 import { Schibsted_Grotesk, Public_Sans } from "next/font/google";
+import InstallListener from "@/components/InstallListener";
 import "./globals.css";
 
 const displayFont = Schibsted_Grotesk({
@@ -32,7 +33,10 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
-      <body>{children}</body>
+      <body>
+        <InstallListener />
+        {children}
+      </body>
     </html>
   );
 }
