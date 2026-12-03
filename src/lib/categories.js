@@ -19,5 +19,6 @@ export const FEED_FILTERS = [
   { key: 'neighbors', label: 'Neighbors', category: 'general' },
 ]
 
-// Categories offered in Compose (stored values). "resources" is no longer offered.
-export const COMPOSE_CATEGORIES = ['safety', 'events', 'general']
+// Categories offered in Compose (stored values). "events" and "resources" are no longer
+// offered, but old posts with them still render.
+export const COMPOSE_CATEGORIES = ['safety', 'general']

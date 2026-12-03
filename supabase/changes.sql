@@ -326,3 +326,6 @@ create or replace view public.feed_posts as
 
 revoke all on public.feed_posts from anon;
 grant select on public.feed_posts to authenticated;
+
+-- 9. Happening retired (2026-12-03): events now come from APIs, so old Happening posts move to Neighbors
+update public.posts set category = 'general' where category = 'events';

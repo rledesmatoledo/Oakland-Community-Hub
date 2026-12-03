@@ -72,6 +72,10 @@ export default function PrivacyPage() {
               <li>Vercel hosts the site.</li>
               <li>Cloudflare Turnstile checks that sign-ups aren&apos;t bots.</li>
               <li>Resend sends account emails, like confirmations and password resets.</li>
+              <li>
+                Ticketmaster and the City of Oakland&apos;s meeting calendar provide event listings.
+                We don&apos;t send them your information; tapping an event opens their site.
+              </li>
             </List>
             <p>
               These services may log basic technical info like IP addresses to keep things running
