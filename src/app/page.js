@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import BottomNav from '@/components/BottomNav'
@@ -15,6 +15,10 @@ import MeTab from '@/components/MeTab'
 import { FEED_FILTERS } from '@/lib/categories'
 import { isRateLimited } from '@/lib/rateLimit'
 import { isBlocked } from '@/lib/blocked'
+
+const REFRESH_THROTTLE_MS = 10_000   // focus / visibility refetches
+const REFRESH_INTERVAL_MS = 60_000   // while the page is visible
+const PULL_DISTANCE_PX = 70
 
 function feedPostsQuery(supabase) {
   return supabase
@@ -51,15 +55,35 @@ export default function HomePage() {
   const [feedFilter, setFeedFilter] = useState('all')
   const feedScrollY = useRef(null)   // where the feed was scrolled before opening Compose/detail
 
-  async function getPosts() {
+  const [refreshing, setRefreshing] = useState(false)   // pull-to-refresh in progress
+  const [reloads, setReloads] = useState(0)   // bumped after posting, upvoting or deleting
+  const ignoreLoads = useRef(false)    // true after unmount, so late responses are dropped
+  const lastLoadAt = useRef(0)
+  const loadCount = useRef(0)
+  const newestApplied = useRef(0)
+
+  const loadFeed = useCallback(async () => {
+    const loadNumber = ++loadCount.current
+    lastLoadAt.current = Date.now()
     const { data, error } = await feedPostsQuery(supabase)
-    if (error) console.log(error)
-    setPosts(data || [])
-  }
+    if (ignoreLoads.current) return
+    if (error || !data) {
+      // Keep showing the old list
+      console.log(error)
+      return
+    }
+    // A slow, older response must not replace a newer list
+    if (loadNumber < newestApplied.current) return
+    newestApplied.current = loadNumber
+    setPosts(data)
+    // Close Post detail if its post is gone
+    setOpenPostId(id => (id && !data.some(p => p.id === id) ? null : id))
+  }, [supabase])
 
   useEffect(() => {
     // Set to true on unmount so late responses are dropped
     let ignore = false
+    ignoreLoads.current = false
 
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (ignore) return
@@ -70,11 +94,7 @@ export default function HomePage() {
       setUser(user)
 
       // Only load the feed once we know someone is signed in
-      feedPostsQuery(supabase).then(({ data, error }) => {
-        if (ignore) return
-        if (error) console.log(error)
-        setPosts(data || [])
-      })
+      loadFeed()
 
       supabase
         .from('profiles')
@@ -89,12 +109,117 @@ export default function HomePage() {
         })
     })
 
-    return () => { ignore = true }
-  }, [supabase, router])
+    return () => {
+      ignore = true
+      ignoreLoads.current = true
+    }
+  }, [supabase, router, loadFeed])
+
+  // Reload after one of our own changes
+  useEffect(() => {
+    if (reloads > 0) loadFeed()
+  }, [reloads, loadFeed])
+
+  function requestReload() {
+    setReloads(n => n + 1)
+  }
+
+  // Keep the feed fresh: when the app comes back, and every minute while visible
+  useEffect(() => {
+    if (!user) return
+    let timer = null
+
+    function refetchIfDue() {
+      if (document.visibilityState !== 'visible') return
+      if (Date.now() - lastLoadAt.current < REFRESH_THROTTLE_MS) return
+      loadFeed()
+    }
+    function stopTimer() {
+      clearInterval(timer)
+      timer = null
+    }
+    function startTimer() {
+      stopTimer()
+      timer = setInterval(refetchIfDue, REFRESH_INTERVAL_MS)
+    }
+    function handleVisibility() {
+      if (document.visibilityState === 'visible') {
+        refetchIfDue()
+        startTimer()
+      } else {
+        stopTimer()
+      }
+    }
+
+    if (document.visibilityState === 'visible') startTimer()
+    document.addEventListener('visibilitychange', handleVisibility)
+    window.addEventListener('focus', refetchIfDue)
+    return () => {
+      stopTimer()
+      document.removeEventListener('visibilitychange', handleVisibility)
+      window.removeEventListener('focus', refetchIfDue)
+    }
+  }, [user, loadFeed])
 
   // The post shown in Post detail (gone if it was deleted)
   const openPost = openPostId ? posts.find(p => p.id === openPostId) : null
   const fullView = composeOpen ? 'compose' : openPost ? 'detail' : null
+
+  // Pull-to-refresh. Touch events only, and passive, so scrolling is never blocked.
+  const canPull = Boolean(user) && activeTab === 'feed' && !fullView
+  useEffect(() => {
+    if (!canPull) return
+    let start = null
+    let pulling = false   // a pull refresh is already running
+
+    function handleStart(e) {
+      const atTop = window.scrollY <= 0
+      start = atTop && !pulling && e.touches.length === 1
+        ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+        : null
+    }
+    async function handleMove(e) {
+      if (!start) return
+      const dx = e.touches[0].clientX - start.x
+      const dy = e.touches[0].clientY - start.y
+      // Second finger, scrolling the list, or a sideways swipe: not a pull
+      if (e.touches.length > 1 || window.scrollY > 0 || dy < -10 || Math.abs(dx) > Math.max(dy, 10)) {
+        start = null
+        return
+      }
+      if (dy <= PULL_DISTANCE_PX) return
+      start = null
+      pulling = true
+      setRefreshing(true)
+      try {
+        await loadFeed()
+      } finally {
+        pulling = false
+        if (!ignoreLoads.current) setRefreshing(false)
+      }
+    }
+    function handleEnd() {
+      start = null
+    }
+
+    // Stop Android's own pull-to-refresh from reloading the whole page
+    const root = document.documentElement
+    const oldOverscroll = root.style.overscrollBehaviorY
+    root.style.overscrollBehaviorY = 'contain'
+
+    const passive = { passive: true }
+    window.addEventListener('touchstart', handleStart, passive)
+    window.addEventListener('touchmove', handleMove, passive)
+    window.addEventListener('touchend', handleEnd, passive)
+    window.addEventListener('touchcancel', handleEnd, passive)
+    return () => {
+      root.style.overscrollBehaviorY = oldOverscroll
+      window.removeEventListener('touchstart', handleStart, passive)
+      window.removeEventListener('touchmove', handleMove, passive)
+      window.removeEventListener('touchend', handleEnd, passive)
+      window.removeEventListener('touchcancel', handleEnd, passive)
+    }
+  }, [canPull, loadFeed])
 
   // Back on the feed: return to where it was scrolled
   useEffect(() => {
@@ -155,7 +280,7 @@ export default function HomePage() {
     setContent('')
     setIsAnonymous(true)
     setComposeOpen(false)
-    getPosts()
+    requestReload()
   }
 
   async function toggleUpvote(post) {
@@ -166,7 +291,7 @@ export default function HomePage() {
       await supabase.from('upvotes')
         .insert({ post_id: post.id, user_id: user.id })
     }
-    getPosts()
+    requestReload()
   }
 
   async function addComment(postId, parentId = null) {
@@ -224,7 +349,7 @@ export default function HomePage() {
     }
     if (kind === 'post') {
       if (id === openPostId) setOpenPostId(null)
-      getPosts()
+      requestReload()
     } else {
       getComments(postId)
     }
@@ -319,6 +444,9 @@ export default function HomePage() {
       <div className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         {activeTab === 'feed' && (
           <div>
+            {refreshing && (
+              <p role="status" className="text-sm text-muted text-center pb-3">Refreshing…</p>
+            )}
             {user && <InstallPrompt />}
             <FeedFilters activeFilter={feedFilter} onFilterChange={setFeedFilter} />
 
