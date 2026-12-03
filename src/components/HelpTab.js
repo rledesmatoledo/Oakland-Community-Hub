@@ -1,5 +1,8 @@
 import help from '@/content/help.json'
 
+// Hidden during the beta. Set to true to show "Know your rights" again.
+const SHOW_RIGHTS = false
+
 // URLs in help.json that still start with "TODO" render as plain rows with
 // "Link coming soon" instead of linking anywhere.
 const isTodo = url => !url || url.startsWith('TODO')
@@ -102,8 +105,12 @@ export default function HelpTab() {
       <SectionHeading>{help.everyday.heading}</SectionHeading>
       <LinkRows rows={help.everyday.rows} />
 
-      <SectionHeading note={help.rights.note}>{help.rights.heading}</SectionHeading>
-      <LinkRows rows={help.rights.rows} />
+      {SHOW_RIGHTS && (
+        <>
+          <SectionHeading note={help.rights.note}>{help.rights.heading}</SectionHeading>
+          <LinkRows rows={help.rights.rows} />
+        </>
+      )}
     </div>
   )
 }
