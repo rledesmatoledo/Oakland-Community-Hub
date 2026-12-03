@@ -46,6 +46,8 @@ export default function SignupPage() {
             data: {
                 username,
                 zip_code: zipCode,
+                age_confirmed: true,
+                privacy_version: '2026-12',
             }
          }
         })
