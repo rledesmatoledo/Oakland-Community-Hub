@@ -1,4 +1,5 @@
 import { RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
+import { BLOCKED_MESSAGE } from '@/lib/blocked'
 
 // Fixed reply bar at the bottom of Post detail.
 export default function ReplyBar({
@@ -31,7 +32,9 @@ export default function ReplyBar({
       )}
       {error && (
         <p className="text-sm text-danger pt-1 pb-2">
-          {error === 'rate_limit' ? RATE_LIMIT_MESSAGE : <>Couldn&apos;t send. Please try again.</>}
+          {error === 'rate_limit' ? RATE_LIMIT_MESSAGE
+            : error === 'blocked' ? BLOCKED_MESSAGE
+            : <>Couldn&apos;t send. Please try again.</>}
         </p>
       )}
       <div className="flex gap-2">

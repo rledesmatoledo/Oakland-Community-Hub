@@ -13,6 +13,7 @@ import SafetyTab from '@/components/SafetyTab'
 import MeTab from '@/components/MeTab'
 import { FEED_FILTERS } from '@/lib/categories'
 import { isRateLimited } from '@/lib/rateLimit'
+import { isBlocked } from '@/lib/blocked'
 
 function feedPostsQuery(supabase) {
   return supabase
@@ -147,7 +148,7 @@ export default function HomePage() {
     if (error) {
       // Keep the draft so nothing is lost
       console.log(error)
-      setPostError(isRateLimited(error) ? 'rate_limit' : true)
+      setPostError(isRateLimited(error) ? 'rate_limit' : isBlocked(error) ? 'blocked' : true)
       return
     }
     setContent('')
@@ -182,7 +183,7 @@ export default function HomePage() {
     if (error) {
       // Keep the text so nothing is lost
       console.log(error)
-      setReplyError(isRateLimited(error) ? 'rate_limit' : true)
+      setReplyError(isRateLimited(error) ? 'rate_limit' : isBlocked(error) ? 'blocked' : true)
       return
     }
     setCommentText('')

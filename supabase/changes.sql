@@ -278,3 +278,51 @@ create trigger comments_rate_limit before insert on public.comments
   for each row execute function public.limit_rate();
 create trigger reports_rate_limit before insert on public.reports
   for each row execute function public.limit_rate();
+
+-- 8. Basic moderation (2026-12-03): blocked terms and auto-hide after 3 reports
+-- Terms are managed in the Supabase dashboard. RLS with no policies and no
+-- grants, so users can never read this table.
+create table public.blocked_terms (
+  term text primary key
+);
+alter table public.blocked_terms enable row level security;
+revoke all on public.blocked_terms from anon, authenticated;
+
+-- Whole-word match (\m and \M), ignoring case. Special regex characters in a
+-- term are escaped so each term is matched literally.
+create or replace function public.check_blocked_terms() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (
+    select 1 from blocked_terms b
+    where lower(new.content) ~
+      ('\m' || regexp_replace(lower(btrim(b.term)), '([.^$*+?(){}|\[\]\\])', '\\\1', 'g') || '\M')
+  ) then
+    raise exception 'BLOCKED: content contains a blocked term';
+  end if;
+  return new;
+end $$;
+
+create trigger posts_blocked_terms before insert on public.posts
+  for each row execute function public.check_blocked_terms();
+create trigger comments_blocked_terms before insert on public.comments
+  for each row execute function public.check_blocked_terms();
+
+-- Auto-hide: same columns as section 5, minus posts with 3 or more reports.
+-- Runs with owner rights on purpose (NOT security_invoker), see section 1.
+create or replace view public.feed_posts as
+   select
+     p.id, p.content, p.category, p.created_at, p.is_anonymous,
+     case when p.is_anonymous then null else pr.username end as author_name,
+     pr.zip_code,
+     (select count(*) from public.upvotes u where u.post_id = p.id) as upvote_count,
+     exists (select 1 from public.upvotes u
+             where u.post_id = p.id and u.user_id = auth.uid()) as i_upvoted,
+     (p.user_id = auth.uid()) as is_mine,
+     (select count(*) from public.comments c where c.post_id = p.id) as comment_count
+   from public.posts p
+   join public.profiles pr on pr.id = p.user_id
+   where (select count(*) from public.reports r where r.post_id = p.id) < 3;
+
+revoke all on public.feed_posts from anon;
+grant select on public.feed_posts to authenticated;

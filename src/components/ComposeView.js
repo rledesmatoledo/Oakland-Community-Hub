@@ -1,6 +1,7 @@
 import Switch from './Switch'
 import { COMPOSE_CATEGORIES, categoryDisplay } from '@/lib/categories'
 import { RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
+import { BLOCKED_MESSAGE } from '@/lib/blocked'
 
 // Full-screen compose view, opened from "+ Post" in the header.
 export default function ComposeView({
@@ -77,7 +78,9 @@ export default function ComposeView({
 
       {postError && (
         <p className="mt-4 text-sm text-danger">
-          {postError === 'rate_limit' ? RATE_LIMIT_MESSAGE : <>Couldn&apos;t post. Please try again.</>}
+          {postError === 'rate_limit' ? RATE_LIMIT_MESSAGE
+            : postError === 'blocked' ? BLOCKED_MESSAGE
+            : <>Couldn&apos;t post. Please try again.</>}
         </p>
       )}
 
