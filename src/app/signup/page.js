@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -7,6 +7,22 @@ import AuthShell, { ErrorNotice, SuccessNotice, inputClass, labelClass, primaryB
 import { Turnstile } from '@marsidev/react-turnstile'
 
 const OAKLAND_ZIPS = ['94601','94602','94603','94605','94606','94607','94608','94609','94610','94611','94612','94613','94618','94619','94621','94705']
+
+const USERNAME_HINT = '3–20 letters, numbers, or underscores'
+const USERNAME_MESSAGES = {
+  taken: "That name's taken.",
+  invalid: 'Use 3–20 letters, numbers, or underscores.',
+  reserved: "That name isn't available.",
+  not_allowed: "That name isn't available.",
+  error: "Couldn't check that name. Please try again.",
+}
+
+// Asks the check_username database function: 'ok' or a USERNAME_MESSAGES key
+async function checkUsername(supabase, name) {
+  const { data, error } = await supabase.rpc('check_username', { name })
+  if (error) console.log(error)
+  return data === 'ok' || data in USERNAME_MESSAGES ? data : 'error'
+}
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
@@ -21,6 +37,23 @@ export default function SignupPage() {
   const turnstileRef = useRef(null)
   const router = useRouter()
   const supabase = createClient()
+
+  // Status of the name as typed right now; null until it has been checked
+  const [checked, setChecked] = useState({ name: '', status: null })
+  const usernameStatus = checked.name === username ? checked.status : null
+
+  useEffect(() => {
+    if (!username) return
+    let ignore = false
+    const timer = setTimeout(async () => {
+      const status = await checkUsername(supabase, username)
+      if (!ignore) setChecked({ name: username, status })
+    }, 400)
+    return () => {
+      ignore = true
+      clearTimeout(timer)
+    }
+  }, [supabase, username])
 
   async function handleSignup(e) {
     e.preventDefault()
@@ -38,6 +71,18 @@ export default function SignupPage() {
 
     setLoading(true)
 
+    // Submitted before the live check finished, or it failed: check now
+    let status = usernameStatus
+    if (status !== 'ok') {
+      status = await checkUsername(supabase, username)
+      setChecked({ name: username, status })
+    }
+    if (status !== 'ok') {
+      setError(USERNAME_MESSAGES[status])
+      setLoading(false)
+      return
+    }
+
     const { data, error: signUpError } = await supabase.auth.signUp({
          email, 
          password,
@@ -53,7 +98,9 @@ export default function SignupPage() {
         })
 
     if (signUpError) {
-      setError(signUpError.message)
+      setError(/database error|USERNAME:/i.test(signUpError.message)
+        ? "That username isn't available. Try another."
+        : signUpError.message)
       setLoading(false)
       // Tokens are single-use: get a fresh one for the next attempt
       turnstileRef.current?.reset()
@@ -82,8 +129,16 @@ export default function SignupPage() {
           <div className="flex flex-col gap-1.5">
             <label htmlFor="username" className={labelClass}>Username</label>
             <input id="username" type="text" placeholder="Username" aria-label="Username" value={username}
-              onChange={e => setUsername(e.target.value)}
+              onChange={e => setUsername(e.target.value.toLowerCase())}
+              autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              aria-describedby="username-hint username-status"
+              aria-invalid={usernameStatus in USERNAME_MESSAGES && usernameStatus !== 'error'}
               className={inputClass} required />
+            <p id="username-hint" className={helperClass}>{USERNAME_HINT}</p>
+            <p id="username-status" role="status"
+              className={`text-sm ${usernameStatus === 'ok' ? 'text-brand font-medium' : 'text-danger'}`}>
+              {usernameStatus === 'ok' ? 'Available' : USERNAME_MESSAGES[usernameStatus]}
+            </p>
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="email" className={labelClass}>Email</label>

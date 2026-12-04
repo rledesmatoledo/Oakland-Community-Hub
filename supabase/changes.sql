@@ -407,3 +407,83 @@ revoke all on public.feed_posts, public.feed_comments from anon;
 grant select on public.feed_posts, public.feed_comments to authenticated;
 
 commit;
+
+-- 11. Username rules (2026-12-03): lowercase, unique, format, reserved and blocked names
+-- STEP 1, run alone first (read-only). If it returns any rows, stop: rename the extra
+-- accounts before running step 2.
+select lower(username) as name, count(*) as accounts,
+       array_agg(username || ' | ' || id || ' | ' || created_at order by created_at) as details
+from public.profiles
+group by lower(username)
+having count(*) > 1;
+
+-- STEP 2
+begin;
+
+update public.profiles set username = lower(username) where username <> lower(username);
+create unique index profiles_username_lower_key on public.profiles (lower(username));
+
+-- Returns only a status, never other users' data. "taken" is checked last, so it
+-- means the name is fine in every other way.
+create function public.check_username(name text) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare
+  n text := lower(coalesce(name, ''));
+  words text := regexp_replace(n, '_+', ' ', 'g');          -- underscores split words
+  letters text := regexp_replace(n, '[_0-9]+', ' ', 'g');   -- underscores and digits split words
+begin
+  if n !~ '^[a-z0-9_]{3,20}$' then
+    return 'invalid';
+  end if;
+
+  if n in ('admin', 'administrator', 'mod', 'moderator', 'oaklandhub', 'theoaklandhub',
+           'official', 'support', 'help', 'police', 'opd', 'city', 'cityofoakland',
+           'oakland', 'staff', 'system', 'null', 'anonymous', 'you') then
+    return 'reserved';
+  end if;
+
+  -- Whole words only, same escaping as check_blocked_terms (section 8). "words" keeps
+  -- digits so that terms containing digits still match.
+  if exists (
+    select 1
+    from blocked_terms b
+    cross join lateral (
+      select '\m' || regexp_replace(lower(btrim(b.term)), '([.^$*+?(){}|\[\]\\])', '\\\1', 'g') || '\M' as pattern
+    ) t
+    where btrim(b.term) <> '' and (words ~ t.pattern or letters ~ t.pattern)
+  ) then
+    return 'not_allowed';
+  end if;
+
+  if exists (select 1 from profiles p where lower(p.username) = n) then
+    return 'taken';
+  end if;
+  return 'ok';
+end $$;
+
+revoke all on function public.check_username(text) from public;
+grant execute on function public.check_username(text) to anon, authenticated;
+
+create function public.enforce_username() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  status text;
+begin
+  new.username := lower(new.username);
+  status := check_username(new.username);
+  -- Your own row doesn't count as taken
+  if status = 'taken' and not exists (
+    select 1 from profiles p where lower(p.username) = new.username and p.id <> new.id
+  ) then
+    status := 'ok';
+  end if;
+  if status <> 'ok' then
+    raise exception 'USERNAME: %', status;
+  end if;
+  return new;
+end $$;
+
+create trigger profiles_username_rules before insert or update of username on public.profiles
+  for each row execute function public.enforce_username();
+
+commit;
