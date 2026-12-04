@@ -7,7 +7,7 @@
       { "number": "911", "label": "Emergencia", "tel": "911", "danger": true },
       {
         "number": "988",
-        "label": "Línea de crisis · llama o manda un mensaje",
+        "label": "Línea de crisis · llama o manda un mensaje. Envía un mensaje al 988 y responde «Ayuda» para hablar en español.",
         "tel": "988",
         "link": { "label": "Enviar mensaje", "url": "sms:988" }
       },
