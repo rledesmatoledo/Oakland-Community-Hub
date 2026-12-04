@@ -9,6 +9,7 @@ import { CategoryTag, postAuthor } from './PostCard'
 // Full-screen view of one post and its replies.
 export default function PostDetail({
   post,
+  backLabel,
   onBack,
   actionProps,
   comments,
@@ -46,7 +47,7 @@ export default function PostDetail({
   return (
     <div className="px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(12rem+env(safe-area-inset-bottom))]">
       <button onClick={onBack} className="min-h-11 text-base font-medium text-brand">
-        ‹ Feed
+        ‹ {backLabel}
       </button>
 
       <article className="mt-2 pb-2 border-b border-line">

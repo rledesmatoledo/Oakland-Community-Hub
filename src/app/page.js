@@ -44,6 +44,7 @@ export default function HomePage() {
   const [posting, setPosting] = useState(false)
   const [postError, setPostError] = useState(false)
   const [openPostId, setOpenPostId] = useState(null)   // post shown in Post detail
+  const [fromYourPosts, setFromYourPosts] = useState(false)   // open post came from /me/posts
   const [commentText, setCommentText] = useState('')
   const [replyTo, setReplyTo] = useState(null)
   const [comments, setComments] = useState({})
@@ -125,6 +126,7 @@ export default function HomePage() {
       if (params.get('tab') === 'me') setActiveTab('me')
       if (linkedPost) {
         setOpenPostId(linkedPost)
+        setFromYourPosts(true)
         getComments(linkedPost)
       }
       if (window.location.search) window.history.replaceState(null, '', '/')
@@ -282,6 +284,7 @@ export default function HomePage() {
   function openPostDetail(postId) {
     leaveFeed()
     setOpenPostId(postId)
+    setFromYourPosts(false)
     setReplyTo(null)
     setCommentText('')
     setReplyError(false)
@@ -377,7 +380,9 @@ export default function HomePage() {
       <div className="min-h-screen">
         <PostDetail
           post={openPost}
-          onBack={() => setOpenPostId(null)}
+          backLabel={fromYourPosts ? 'Your posts' : 'Feed'}
+          // replace, so the phone's back button doesn't reopen this screen
+          onBack={() => (fromYourPosts ? router.replace('/me/posts') : setOpenPostId(null))}
           actionProps={actionPropsFor(openPost)}
           comments={comments[openPost.id]}
           replyTo={replyTo}
