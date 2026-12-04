@@ -1,5 +1,7 @@
 import AuthorName from './AuthorName'
+import HiddenNote from './HiddenNote'
 import MoreMenu from './MoreMenu'
+import ReportPicker from './ReportPicker'
 import { topLevelId } from '@/lib/comments'
 
 const REPLIES_SHOWN = 2   // per comment, before "View more"
@@ -8,7 +10,8 @@ export function commentAuthor(comment) {
   return comment.is_anonymous ? 'Anonymous' : comment.author_name || 'Oakland Resident'
 }
 
-function CommentRow({ comment, hasReplies, postId, deleteProps, replyTo, onReplyTo }) {
+function CommentRow({ comment, hasReplies, postId, deleteProps, reportPropsFor, canReply, replyTo, onReplyTo }) {
+  const report = reportPropsFor('comment', comment.id, postId)
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
@@ -18,30 +21,35 @@ function CommentRow({ comment, hasReplies, postId, deleteProps, replyTo, onReply
         </span>
       </div>
       <p className="text-base text-ink mt-1">{comment.content}</p>
+      {comment.is_hidden && <HiddenNote />}
       <div className="flex items-center gap-5">
-        <button
-          onClick={() => onReplyTo(comment.id)}
-          aria-pressed={replyTo === comment.id}
-          className={`min-h-11 text-sm ${
-            replyTo === comment.id ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
-          }`}
-        >
-          Reply
-        </button>
-        {comment.is_mine && (
-          <MoreMenu
-            del={{
-              kind: 'comment',
-              id: comment.id,
-              postId,
-              message: hasReplies
-                ? 'Delete this comment? Its replies will be deleted too.'
-                : 'Delete this comment?',
-            }}
-            deleteProps={deleteProps}
-          />
+        {canReply && !comment.is_hidden && (
+          <button
+            onClick={() => onReplyTo(comment.id)}
+            aria-pressed={replyTo === comment.id}
+            className={`min-h-11 text-sm ${
+              replyTo === comment.id ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
+            }`}
+          >
+            Reply
+          </button>
         )}
+        <MoreMenu
+          del={comment.is_mine
+            ? {
+                kind: 'comment',
+                id: comment.id,
+                postId,
+                message: hasReplies
+                  ? 'Delete this comment? Its replies will be deleted too.'
+                  : 'Delete this comment?',
+              }
+            : null}
+          report={comment.is_mine ? null : report}
+          deleteProps={deleteProps}
+        />
       </div>
+      <ReportPicker kind="comment" report={report} />
     </div>
   )
 }
@@ -56,7 +64,9 @@ export default function CommentThread({
   onReplyTo,
   expanded,
   onExpand,
+  canReply,
   deleteProps,
+  reportPropsFor,
 }) {
   if (!comments) {
     return <p className="text-base text-muted py-4">Loading replies...</p>
@@ -72,7 +82,7 @@ export default function CommentThread({
     if (topId === comment.id) topLevel.push(comment)
     else threads.set(topId, [...(threads.get(topId) || []), comment])
   }
-  const rowProps = { postId, deleteProps, replyTo, onReplyTo }
+  const rowProps = { postId, deleteProps, reportPropsFor, canReply, replyTo, onReplyTo }
 
   return (
     <ul className="divide-y divide-line">

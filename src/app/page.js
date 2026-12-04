@@ -338,7 +338,7 @@ export default function HomePage() {
     getComments(postId)
   }
 
-  const { actionPropsFor, deleteProps } = usePostActions({
+  const { actionPropsFor, reportPropsFor, deleteProps } = usePostActions({
     supabase,
     user,
     onPostsChanged: requestReload,
@@ -398,6 +398,7 @@ export default function HomePage() {
           sendingReply={sendingReply}
           replyError={replyError}
           deleteProps={deleteProps}
+          reportPropsFor={reportPropsFor}
         />
       </div>
     )

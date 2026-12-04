@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { isRateLimited } from '@/lib/rateLimit'
 
-// Upvote, report and delete for posts (and delete for comments). Used by the
+// Upvote, report and delete for posts (report and delete for comments). Used by the
 // feed, Post detail and Your posts.
 export function usePostActions({ supabase, user, onPostsChanged, onPostDeleted, onCommentsChanged }) {
-  const [reportingPost, setReportingPost] = useState(null)
-  const [reportedPosts, setReportedPosts] = useState({})
-  const [confirmDelete, setConfirmDelete] = useState(null)   // e.g. 'post-12' or 'comment-34'
+  // Keys look like 'post-12' or 'comment-34'
+  const [reporting, setReporting] = useState(null)
+  const [reportStatuses, setReportStatuses] = useState({})
+  const [confirmDelete, setConfirmDelete] = useState(null)
   const [deleteErrors, setDeleteErrors] = useState({})
 
   async function toggleUpvote(post) {
@@ -20,20 +21,18 @@ export function usePostActions({ supabase, user, onPostsChanged, onPostDeleted, 
     onPostsChanged()
   }
 
-  async function reportPost(postId, reason) {
+  async function sendReport(kind, id, postId, reason) {
+    const key = `${kind}-${id}`
     const { error } = await supabase.from('reports').insert({
       post_id: postId,
       user_id: user?.id,
       reason,
+      ...(kind === 'comment' && { comment_id: id }),
     })
-    setReportingPost(null)
-    if (error) {
-      console.log(error)
-      const status = isRateLimited(error) ? 'rate_limit' : 'error'
-      setReportedPosts(prev => ({ ...prev, [postId]: status }))
-    } else {
-      setReportedPosts(prev => ({ ...prev, [postId]: 'done' }))
-    }
+    setReporting(null)
+    if (error) console.log(error)
+    const status = !error ? 'done' : isRateLimited(error) ? 'rate_limit' : 'error'
+    setReportStatuses(prev => ({ ...prev, [key]: status }))
   }
 
   async function deleteItem(kind, id, postId) {
@@ -69,18 +68,26 @@ export function usePostActions({ supabase, user, onPostsChanged, onPostDeleted, 
     onDelete: deleteItem,
   }
 
+  // For the "···" menu and ReportPicker of one post or comment
+  function reportPropsFor(kind, id, postId) {
+    const key = `${kind}-${id}`
+    return {
+      isOpen: reporting === key,
+      status: reportStatuses[key],
+      onToggle: () => setReporting(reporting === key ? null : key),
+      onCancel: () => setReporting(null),
+      onReport: reason => sendReport(kind, id, postId, reason),
+    }
+  }
+
   // Upvote / Report / Delete props for one post (feed card and detail)
   function actionPropsFor(post) {
     return {
       onToggleUpvote: () => toggleUpvote(post),
-      isReporting: reportingPost === post.id,
-      onToggleReport: () => setReportingPost(reportingPost === post.id ? null : post.id),
-      onCancelReport: () => setReportingPost(null),
-      reportStatus: reportedPosts[post.id],
-      onReport: reason => reportPost(post.id, reason),
+      report: reportPropsFor('post', post.id, post.id),
       deleteProps,
     }
   }
 
-  return { actionPropsFor, deleteProps }
+  return { actionPropsFor, reportPropsFor, deleteProps }
 }

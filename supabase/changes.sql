@@ -329,3 +329,81 @@ grant select on public.feed_posts to authenticated;
 
 -- 9. Happening retired (2026-12-03): events now come from APIs, so old Happening posts move to Neighbors
 update public.posts set category = 'general' where category = 'events';
+
+-- 10. Comment reports and hidden notice (2026-12-03): comments can be reported; content with
+--     3 or more reports is returned only to its author, with is_hidden = true
+begin;
+
+alter table public.reports
+  add column comment_id uuid references public.comments(id) on delete cascade;
+
+-- Drop the unique (post_id, user_id) constraint by its real name, whatever it is
+do $$
+declare
+  found_name text;
+begin
+  select con.conname into found_name
+  from pg_constraint con
+  where con.conrelid = 'public.reports'::regclass
+    and con.contype = 'u'
+    and (select array_agg(a.attname::text order by a.attname)
+         from pg_attribute a
+         where a.attrelid = con.conrelid and a.attnum = any (con.conkey))
+        = array['post_id', 'user_id'];
+  if found_name is null then
+    raise exception 'No unique (post_id, user_id) constraint found on public.reports';
+  end if;
+  execute format('alter table public.reports drop constraint %I', found_name);
+end $$;
+
+create unique index reports_post_user_key on public.reports (post_id, user_id)
+  where comment_id is null;
+create unique index reports_comment_user_key on public.reports (comment_id, user_id)
+  where comment_id is not null;
+
+-- Both views run with owner rights on purpose (NOT security_invoker), see section 1.
+-- Same columns as before, plus is_hidden last. Only post reports count against a post.
+-- comment_count leaves out hidden comments, except your own, to match feed_comments.
+create or replace view public.feed_posts as
+   select
+     p.id, p.content, p.category, p.created_at, p.is_anonymous,
+     case when p.is_anonymous then null else pr.username end as author_name,
+     pr.zip_code,
+     (select count(*) from public.upvotes u where u.post_id = p.id) as upvote_count,
+     exists (select 1 from public.upvotes u
+             where u.post_id = p.id and u.user_id = auth.uid()) as i_upvoted,
+     (p.user_id = auth.uid()) as is_mine,
+     (select count(*) from public.comments c
+      where c.post_id = p.id
+        and (c.user_id = auth.uid()
+             or (select count(*) from public.reports r where r.comment_id = c.id) < 3)
+     ) as comment_count,
+     h.is_hidden
+   from public.posts p
+   join public.profiles pr on pr.id = p.user_id
+   cross join lateral (
+     select count(*) >= 3 as is_hidden
+     from public.reports r
+     where r.post_id = p.id and r.comment_id is null
+   ) h
+   where not h.is_hidden or p.user_id = auth.uid();
+
+create or replace view public.feed_comments as
+   select
+     c.id, c.post_id, c.parent_id, c.content, c.created_at, c.is_anonymous,
+     case when c.is_anonymous then null else pr.username end as author_name,
+     (c.user_id = auth.uid()) as is_mine,
+     h.is_hidden
+   from public.comments c
+   join public.profiles pr on pr.id = c.user_id
+   cross join lateral (
+     select count(*) >= 3 as is_hidden
+     from public.reports r
+     where r.comment_id = c.id
+   ) h
+   where not h.is_hidden or c.user_id = auth.uid();
+
+revoke all on public.feed_posts, public.feed_comments from anon;
+grant select on public.feed_posts, public.feed_comments to authenticated;
+
+commit;

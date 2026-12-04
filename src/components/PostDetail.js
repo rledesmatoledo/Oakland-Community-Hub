@@ -23,10 +23,11 @@ export default function PostDetail({
   sendingReply,
   replyError,
   deleteProps,
+  reportPropsFor,
 }) {
   const inputRef = useRef(null)
   const [expanded, setExpanded] = useState(() => new Set())   // comments showing all replies
-  const replyingTo = replyTo && comments?.find(c => c.id === replyTo)
+  const replyingTo = replyTo && comments?.find(c => c.id === replyTo && !c.is_hidden)
 
   function expand(commentId) {
     setExpanded(prev => new Set(prev).add(commentId))
@@ -73,21 +74,25 @@ export default function PostDetail({
         onReplyTo={handleReplyTo}
         expanded={expanded}
         onExpand={expand}
+        canReply={!post.is_hidden}
+        reportPropsFor={reportPropsFor}
         deleteProps={deleteProps}
       />
 
-      <ReplyBar
-        text={commentText}
-        onTextChange={onCommentTextChange}
-        anonymous={commentAnonymous}
-        onAnonymousChange={onCommentAnonymousChange}
-        onSend={handleSend}
-        sending={sendingReply}
-        error={replyError}
-        replyingTo={replyingTo ? commentAuthor(replyingTo) : null}
-        onCancelReply={() => onReplyTo(null)}
-        inputRef={inputRef}
-      />
+      {!post.is_hidden && (
+        <ReplyBar
+          text={commentText}
+          onTextChange={onCommentTextChange}
+          anonymous={commentAnonymous}
+          onAnonymousChange={onCommentAnonymousChange}
+          onSend={handleSend}
+          sending={sendingReply}
+          error={replyError}
+          replyingTo={replyingTo ? commentAuthor(replyingTo) : null}
+          onCancelReply={() => onReplyTo(null)}
+          inputRef={inputRef}
+        />
+      )}
     </div>
   )
 }

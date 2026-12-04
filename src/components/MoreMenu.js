@@ -46,9 +46,8 @@ function DeleteDialog({ message, onCancel, onConfirm }) {
 
 const itemClass = 'block w-full min-h-11 px-4 text-left text-base whitespace-nowrap'
 
-// "···" menu on posts and comments: Delete on your own, Report on other people's
-// posts. The delete confirm/error state lives in lib/usePostActions.js.
-// del: { kind, id, postId, message } or null. report: { done, onReport } or null.
+// "···" menu on posts and comments: Delete on your own, Report on other people's. The delete confirm/error state lives in lib/usePostActions.js.
+// del: { kind, id, postId, message } or null. report: reportPropsFor result or null.
 export default function MoreMenu({ del, report, deleteProps }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
@@ -101,14 +100,14 @@ export default function MoreMenu({ del, report, deleteProps }) {
             )}
             {report && (
               <button
-                disabled={report.done}
+                disabled={report.status === 'done'}
                 onClick={() => {
                   setOpen(false)
-                  report.onReport()
+                  report.onToggle()
                 }}
-                className={`${itemClass} ${report.done ? 'text-muted' : 'text-ink'}`}
+                className={`${itemClass} ${report.status === 'done' ? 'text-muted' : 'text-ink'}`}
               >
-                {report.done ? 'Reported' : 'Report'}
+                {report.status === 'done' ? 'Reported' : 'Report'}
               </button>
             )}
           </span>
