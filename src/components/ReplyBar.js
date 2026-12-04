@@ -24,9 +24,16 @@ export default function ReplyBar({
     >
       {replyingTo && (
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-muted">Replying to {replyingTo}</span>
-          <button type="button" onClick={onCancelReply} className="min-h-11 text-sm text-brand">
-            Cancel
+          <span className="min-w-0 truncate text-sm text-muted">Replying to {replyingTo}</span>
+          <button
+            type="button"
+            onClick={onCancelReply}
+            aria-label="Cancel reply"
+            className="w-11 h-11 -mr-3 flex items-center justify-center flex-shrink-0 text-muted"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </div>
       )}

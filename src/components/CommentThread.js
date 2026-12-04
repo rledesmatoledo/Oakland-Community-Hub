@@ -1,11 +1,13 @@
 import DeleteControl from './DeleteControl'
+import { topLevelId } from '@/lib/comments'
+
+const REPLIES_SHOWN = 2   // per comment, before "View more"
 
 export function commentAuthor(comment) {
   return comment.is_anonymous ? 'Anonymous' : comment.author_name || 'Oakland Resident'
 }
 
-function CommentRow({ comment, postId, deleteProps, replyTo, onReplyTo }) {
-  const canReply = !comment.parent_id
+function CommentRow({ comment, hasReplies, postId, deleteProps, replyTo, onReplyTo }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
@@ -15,57 +17,89 @@ function CommentRow({ comment, postId, deleteProps, replyTo, onReplyTo }) {
         </span>
       </div>
       <p className="text-base text-ink mt-1">{comment.content}</p>
-      {(canReply || comment.is_mine) && (
-        <div className="flex items-center gap-5">
-          {canReply && (
-            <button
-              onClick={() => onReplyTo(comment.id)}
-              aria-pressed={replyTo === comment.id}
-              className={`min-h-11 text-sm ${
-                replyTo === comment.id ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
-              }`}
-            >
-              Reply
-            </button>
-          )}
-          {comment.is_mine && (
-            <DeleteControl kind="comment" id={comment.id} postId={postId} {...deleteProps} />
-          )}
-        </div>
-      )}
+      <div className="flex items-center gap-5">
+        <button
+          onClick={() => onReplyTo(comment.id)}
+          aria-pressed={replyTo === comment.id}
+          className={`min-h-11 text-sm ${
+            replyTo === comment.id ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
+          }`}
+        >
+          Reply
+        </button>
+        {comment.is_mine && (
+          <DeleteControl
+            kind="comment"
+            id={comment.id}
+            postId={postId}
+            warning={hasReplies ? 'This also deletes its replies.' : null}
+            {...deleteProps}
+          />
+        )}
+      </div>
     </div>
   )
 }
 
 // Replies under a post in Post detail: top-level comments as rows with 1px
-// dividers, their replies indented with a 2px left line. The reply input is
-// the ReplyBar at the bottom of the screen.
-export default function CommentThread({ postId, comments, replyTo, onReplyTo, deleteProps }) {
+// dividers, their replies (oldest first) indented 24px with a 1px left line.
+// The reply input is the ReplyBar at the bottom of the screen.
+export default function CommentThread({
+  postId,
+  comments,
+  replyTo,
+  onReplyTo,
+  expanded,
+  onExpand,
+  deleteProps,
+}) {
   if (!comments) {
     return <p className="text-base text-muted py-4">Loading replies...</p>
   }
-  const topLevel = comments.filter(c => !c.parent_id)
-  if (topLevel.length === 0) {
+  if (comments.length === 0) {
     return <p className="text-base text-muted py-4">No replies yet.</p>
   }
 
+  const threads = new Map()   // top-level id -> its replies
+  const topLevel = []
+  for (const comment of comments) {
+    const topId = topLevelId(comment, comments)
+    if (topId === comment.id) topLevel.push(comment)
+    else threads.set(topId, [...(threads.get(topId) || []), comment])
+  }
   const rowProps = { postId, deleteProps, replyTo, onReplyTo }
 
   return (
     <ul className="divide-y divide-line">
       {topLevel.map(comment => {
-        const replies = comments.filter(r => r.parent_id === comment.id)
+        const replies = threads.get(comment.id) || []
+        const shown = expanded.has(comment.id) ? replies : replies.slice(0, REPLIES_SHOWN)
+        const hiddenCount = replies.length - shown.length
         return (
           <li key={comment.id} className="py-3">
-            <CommentRow comment={comment} {...rowProps} />
+            <CommentRow comment={comment} hasReplies={replies.length > 0} {...rowProps} />
             {replies.length > 0 && (
-              <ul className="ml-2 mt-1 pl-4 border-l-2 border-line flex flex-col gap-3">
-                {replies.map(reply => (
-                  <li key={reply.id}>
-                    <CommentRow comment={reply} {...rowProps} />
-                  </li>
-                ))}
-              </ul>
+              <div className="ml-2 mt-1 pl-[15px] border-l border-line">
+                <ul className="flex flex-col gap-3">
+                  {shown.map(reply => (
+                    <li key={reply.id}>
+                      <CommentRow
+                        comment={reply}
+                        hasReplies={comments.some(c => c.parent_id === reply.id)}
+                        {...rowProps}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                {hiddenCount > 0 && (
+                  <button
+                    onClick={() => onExpand(comment.id)}
+                    className="min-h-11 text-sm font-medium text-brand"
+                  >
+                    View {hiddenCount} more {hiddenCount === 1 ? 'reply' : 'replies'}
+                  </button>
+                )}
+              </div>
             )}
           </li>
         )

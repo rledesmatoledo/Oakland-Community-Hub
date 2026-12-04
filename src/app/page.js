@@ -438,15 +438,14 @@ export default function HomePage() {
           comments={comments[openPost.id]}
           replyTo={replyTo}
           onReplyTo={commentId => {
-            setReplyTo(replyTo === commentId ? null : commentId)
-            setCommentText('')
+            setReplyTo(commentId)   // null cancels; typed text is kept either way
             setReplyError(false)
           }}
           commentText={commentText}
           onCommentTextChange={setCommentText}
           commentAnonymous={commentAnonymous}
           onCommentAnonymousChange={setCommentAnonymous}
-          onAddComment={() => addComment(openPost.id, replyTo)}
+          onAddComment={parentId => addComment(openPost.id, parentId)}
           sendingReply={sendingReply}
           replyError={replyError}
           deleteProps={deleteProps}

@@ -15,7 +15,6 @@ export function categoryDisplay(category) {
 export const FEED_FILTERS = [
   { key: 'all', label: 'Everything', category: null },
   { key: 'safety', label: 'Safety', category: 'safety' },
-  { key: 'happening', label: 'Happening', category: 'events' },
   { key: 'neighbors', label: 'Neighbors', category: 'general' },
 ]
 

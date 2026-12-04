@@ -1,6 +1,7 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import PostActions from './PostActions'
 import CommentThread, { commentAuthor } from './CommentThread'
+import { topLevelId } from '@/lib/comments'
 import ReplyBar from './ReplyBar'
 import { CategoryTag, postAuthor } from './PostCard'
 
@@ -22,7 +23,19 @@ export default function PostDetail({
   deleteProps,
 }) {
   const inputRef = useRef(null)
+  const [expanded, setExpanded] = useState(() => new Set())   // comments showing all replies
   const replyingTo = replyTo && comments?.find(c => c.id === replyTo)
+
+  function expand(commentId) {
+    setExpanded(prev => new Set(prev).add(commentId))
+  }
+
+  function handleSend() {
+    const parentId = replyingTo ? topLevelId(replyingTo, comments) : null
+    // So the new reply isn't hidden behind "View more"
+    if (parentId) expand(parentId)
+    onAddComment(parentId)
+  }
 
   function handleReplyTo(commentId) {
     onReplyTo(commentId)
@@ -56,6 +69,8 @@ export default function PostDetail({
         comments={comments}
         replyTo={replyTo}
         onReplyTo={handleReplyTo}
+        expanded={expanded}
+        onExpand={expand}
         deleteProps={deleteProps}
       />
 
@@ -64,7 +79,7 @@ export default function PostDetail({
         onTextChange={onCommentTextChange}
         anonymous={commentAnonymous}
         onAnonymousChange={onCommentAnonymousChange}
-        onSend={onAddComment}
+        onSend={handleSend}
         sending={sendingReply}
         error={replyError}
         replyingTo={replyingTo ? commentAuthor(replyingTo) : null}
