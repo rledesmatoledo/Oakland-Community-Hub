@@ -14,6 +14,7 @@ import PostDetail from '@/components/PostDetail'
 import SafetyTab from '@/components/SafetyTab'
 import MeTab from '@/components/MeTab'
 import { FEED_FILTERS } from '@/lib/categories'
+import { usePostActions } from '@/lib/usePostActions'
 import { isRateLimited } from '@/lib/rateLimit'
 import { isBlocked } from '@/lib/blocked'
 
@@ -35,6 +36,7 @@ export default function HomePage() {
   const router = useRouter()
   const supabase = createClient()
   const [posts, setPosts] = useState([])
+  const [postsLoaded, setPostsLoaded] = useState(false)
   const [content, setContent] = useState('')
   const [category, setCategory] = useState('general')
   const [isAnonymous, setIsAnonymous] = useState(true)
@@ -50,10 +52,6 @@ export default function HomePage() {
   const [replyError, setReplyError] = useState(false)
   const [profile, setProfile] = useState(null)
   const [profileLoaded, setProfileLoaded] = useState(false)
-  const [reportingPost, setReportingPost] = useState(null)
-  const [reportedPosts, setReportedPosts] = useState({})
-  const [confirmDelete, setConfirmDelete] = useState(null)   // e.g. 'post-12' or 'comment-34'
-  const [deleteErrors, setDeleteErrors] = useState({})
   const [feedFilter, setFeedFilter] = useState('all')
   const feedScrollY = useRef(null)   // where the feed was scrolled before opening Compose/detail
 
@@ -80,8 +78,19 @@ export default function HomePage() {
     if (loadNumber < newestApplied.current) return
     newestApplied.current = loadNumber
     setPosts(data)
+    setPostsLoaded(true)
     // Close Post detail if its post is gone
     setOpenPostId(id => (id && !data.some(p => p.id === id) ? null : id))
+  }, [supabase])
+
+  const getComments = useCallback(async postId => {
+    const { data, error } = await supabase
+      .from('feed_comments')
+      .select('*')
+      .eq('post_id', postId)
+      .order('created_at', { ascending: true })
+    if (error) console.log(error)
+    setComments(prev => ({ ...prev, [postId]: data || [] }))
   }, [supabase])
 
   // The feed works the same without events, so errors just keep the old ones
@@ -110,6 +119,16 @@ export default function HomePage() {
       }
       setUser(user)
 
+      // Coming back from Your posts: /?tab=me, or /?post=<id> to open one
+      const params = new URLSearchParams(window.location.search)
+      const linkedPost = params.get('post')
+      if (params.get('tab') === 'me') setActiveTab('me')
+      if (linkedPost) {
+        setOpenPostId(linkedPost)
+        getComments(linkedPost)
+      }
+      if (window.location.search) window.history.replaceState(null, '', '/')
+
       // Only load the feed once we know someone is signed in
       loadFeed()
       loadEvents()
@@ -131,7 +150,7 @@ export default function HomePage() {
       ignore = true
       ignoreLoads.current = true
     }
-  }, [supabase, router, loadFeed, loadEvents])
+  }, [supabase, router, loadFeed, loadEvents, getComments])
 
   // Reload after one of our own changes
   useEffect(() => {
@@ -269,16 +288,6 @@ export default function HomePage() {
     getComments(postId)
   }
 
-  async function getComments(postId) {
-    const { data, error } = await supabase
-      .from('feed_comments')
-      .select('*')
-      .eq('post_id', postId)
-      .order('created_at', { ascending: true })
-    if (error) console.log(error)
-    setComments(prev => ({ ...prev, [postId]: data || [] }))
-  }
-
   async function createPost() {
     if (!content.trim() || posting) return
     setPosting(true)
@@ -299,17 +308,6 @@ export default function HomePage() {
     setContent('')
     setIsAnonymous(true)
     setComposeOpen(false)
-    requestReload()
-  }
-
-  async function toggleUpvote(post) {
-    if (post.i_upvoted) {
-      await supabase.from('upvotes')
-        .delete().eq('post_id', post.id).eq('user_id', user.id)
-    } else {
-      await supabase.from('upvotes')
-        .insert({ post_id: post.id, user_id: user.id })
-    }
     requestReload()
   }
 
@@ -337,67 +335,13 @@ export default function HomePage() {
     getComments(postId)
   }
 
-  async function reportPost(postId, reason) {
-    const { error } = await supabase.from('reports').insert({
-      post_id: postId,
-      user_id: user?.id,
-      reason,
-    })
-    setReportingPost(null)
-    if (error) {
-      console.log(error)
-      const status = isRateLimited(error) ? 'rate_limit' : 'error'
-      setReportedPosts(prev => ({ ...prev, [postId]: status }))
-    } else {
-      setReportedPosts(prev => ({ ...prev, [postId]: 'done' }))
-    }
-  }
-
-  async function deleteItem(kind, id, postId) {
-    const key = `${kind}-${id}`
-    // RLS turns someone else's delete into "0 rows", not an error, so check the count
-    const { error, count } = await supabase
-      .from(kind === 'post' ? 'posts' : 'comments')
-      .delete({ count: 'exact' })
-      .eq('id', id)
-    setConfirmDelete(null)
-    if (error || count === 0) {
-      if (error) console.log(error)
-      setDeleteErrors(prev => ({ ...prev, [key]: true }))
-      return
-    }
-    if (kind === 'post') {
-      if (id === openPostId) setOpenPostId(null)
-      requestReload()
-    } else {
-      getComments(postId)
-    }
-  }
-
-  // Shared by every DeleteControl (posts and comments)
-  const deleteProps = {
-    confirmDelete,
-    deleteErrors,
-    onRequestDelete: key => {
-      setConfirmDelete(key)
-      setDeleteErrors(prev => ({ ...prev, [key]: false }))
-    },
-    onCancelDelete: () => setConfirmDelete(null),
-    onDelete: deleteItem,
-  }
-
-  // Upvote / Report / Delete props for one post (feed card and detail)
-  function actionPropsFor(post) {
-    return {
-      onToggleUpvote: () => toggleUpvote(post),
-      isReporting: reportingPost === post.id,
-      onToggleReport: () => setReportingPost(reportingPost === post.id ? null : post.id),
-      onCancelReport: () => setReportingPost(null),
-      reportStatus: reportedPosts[post.id],
-      onReport: reason => reportPost(post.id, reason),
-      deleteProps,
-    }
-  }
+  const { actionPropsFor, deleteProps } = usePostActions({
+    supabase,
+    user,
+    onPostsChanged: requestReload,
+    onPostDeleted: id => setOpenPostId(openId => (openId === id ? null : openId)),
+    onCommentsChanged: getComments,
+  })
 
   async function handleLogout() {
     await supabase.auth.signOut()
@@ -497,7 +441,14 @@ export default function HomePage() {
 
         {activeTab === 'safety' && <SafetyTab />}
         {activeTab === 'help' && <HelpTab />}
-        {activeTab === 'me' && <MeTab profile={profile} loading={!profileLoaded} onLogout={handleLogout} />}
+        {activeTab === 'me' && (
+          <MeTab
+            profile={profile}
+            loading={!profileLoaded}
+            postCount={postsLoaded ? posts.filter(p => p.is_mine).length : null}
+            onLogout={handleLogout}
+          />
+        )}
       </div>
 
       <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />

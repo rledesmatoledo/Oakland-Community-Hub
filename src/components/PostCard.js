@@ -1,3 +1,4 @@
+import AuthorName from './AuthorName'
 import PostActions from './PostActions'
 import { categoryDisplay } from '@/lib/categories'
 
@@ -42,7 +43,7 @@ export default function PostCard({ post, replyCount, onOpen, actionProps }) {
       </button>
 
       {/* author */}
-      <p className="text-sm text-muted mt-2">{postAuthor(post)}</p>
+      <p className="text-sm text-muted mt-2"><AuthorName item={post} name={postAuthor(post)} /></p>
 
       <div className="mt-1">
         <PostActions post={post} {...actionProps}>

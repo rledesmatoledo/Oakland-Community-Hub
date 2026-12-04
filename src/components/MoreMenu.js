@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from 'react'
+
+function DeleteDialog({ message, onCancel, onConfirm }) {
+  const ref = useRef(null)
+  const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => dialog.close()   // gives focus back
+  }, [])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={message}
+      // Escape key or Android back
+      onCancel={e => {
+        e.preventDefault()
+        onCancel()
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-sm bg-surface border border-line rounded-xl p-4 backdrop:bg-ink/40"
+    >
+      <p className="text-base text-ink">{message}</p>
+      <div className="mt-4 flex justify-end gap-3">
+        <button
+          onClick={onCancel}
+          className="min-h-11 px-5 rounded-[10px] border border-field-border text-base font-medium text-ink"
+        >
+          Cancel
+        </button>
+        <button
+          disabled={deleting}
+          onClick={() => {
+            setDeleting(true)
+            onConfirm()
+          }}
+          className="min-h-11 px-5 rounded-[10px] bg-danger text-base font-semibold text-white disabled:opacity-50"
+        >
+          Delete
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
+const itemClass = 'block w-full min-h-11 px-4 text-left text-base whitespace-nowrap'
+
+// "···" menu on posts and comments: Delete on your own, Report on other people's
+// posts. The delete confirm/error state lives in lib/usePostActions.js.
+// del: { kind, id, postId, message } or null. report: { done, onReport } or null.
+export default function MoreMenu({ del, report, deleteProps }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    function handlePointerDown(e) {
+      if (!ref.current?.contains(e.target)) setOpen(false)
+    }
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
+  const key = del && `${del.kind}-${del.id}`
+
+  return (
+    <span className="ml-auto inline-flex items-center gap-3">
+      {del && deleteProps.deleteErrors[key] && (
+        <span className="text-sm text-danger">Couldn&apos;t delete. Try again.</span>
+      )}
+      <span ref={ref} className="relative">
+        <button
+          onClick={() => setOpen(!open)}
+          aria-label="More options"
+          aria-expanded={open}
+          className="w-11 h-11 -mr-2 flex items-center justify-center text-lg font-bold text-muted hover:text-ink"
+        >
+          <span aria-hidden="true">···</span>
+        </button>
+        {open && (
+          // Opens upward so the bottom nav and reply bar never cover it
+          <span className="absolute right-0 bottom-full z-10 block min-w-36 bg-surface border border-line rounded-xl">
+            {del && (
+              <button
+                onClick={() => {
+                  setOpen(false)
+                  deleteProps.onRequestDelete(key)
+                }}
+                className={`${itemClass} text-danger`}
+              >
+                Delete
+              </button>
+            )}
+            {report && (
+              <button
+                disabled={report.done}
+                onClick={() => {
+                  setOpen(false)
+                  report.onReport()
+                }}
+                className={`${itemClass} ${report.done ? 'text-muted' : 'text-ink'}`}
+              >
+                {report.done ? 'Reported' : 'Report'}
+              </button>
+            )}
+          </span>
+        )}
+      </span>
+      {del && deleteProps.confirmDelete === key && (
+        <DeleteDialog
+          message={del.message}
+          onCancel={deleteProps.onCancelDelete}
+          onConfirm={() => deleteProps.onDelete(del.kind, del.id, del.postId)}
+        />
+      )}
+    </span>
+  )
+}

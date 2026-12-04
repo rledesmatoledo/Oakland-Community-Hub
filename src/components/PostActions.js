@@ -1,4 +1,4 @@
-import DeleteControl from './DeleteControl'
+import MoreMenu from './MoreMenu'
 import { RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
 
 const REPORT_REASONS = [
@@ -8,7 +8,7 @@ const REPORT_REASONS = [
   { value: 'other', label: 'Other' },
 ]
 
-// Upvote / Report / Delete row plus the report reason picker. Used by PostCard
+// Upvote row with the "···" menu (Report / Delete), plus the report reason picker. Used by PostCard
 // (feed) and PostDetail. `children` go right after the upvote button.
 export default function PostActions({
   post,
@@ -39,14 +39,13 @@ export default function PostActions({
           {post.upvote_count}
         </button>
         {children}
-        <button
-          onClick={onToggleReport}
-          disabled={reportStatus === 'done'}
-          className="min-h-11 text-sm text-muted hover:text-danger disabled:hover:text-muted"
-        >
-          {reportStatus === 'done' ? 'Reported' : 'Report'}
-        </button>
-        {post.is_mine && <DeleteControl kind="post" id={post.id} {...deleteProps} />}
+        <MoreMenu
+          del={post.is_mine
+            ? { kind: 'post', id: post.id, message: 'Delete this post? Its comments will be deleted too.' }
+            : null}
+          report={post.is_mine ? null : { done: reportStatus === 'done', onReport: onToggleReport }}
+          deleteProps={deleteProps}
+        />
       </div>
 
       {isReporting && (

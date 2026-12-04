@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import AuthorName from './AuthorName'
 import PostActions from './PostActions'
 import CommentThread, { commentAuthor } from './CommentThread'
 import { topLevelId } from '@/lib/comments'
@@ -58,7 +59,7 @@ export default function PostDetail({
         <p className="font-display font-bold text-2xl leading-snug tracking-[-0.01em] text-ink mt-3">
           {post.content}
         </p>
-        <p className="text-sm text-muted mt-3">{postAuthor(post)}</p>
+        <p className="text-sm text-muted mt-3"><AuthorName item={post} name={postAuthor(post)} /></p>
         <div className="mt-1">
           <PostActions post={post} {...actionProps} />
         </div>

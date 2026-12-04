@@ -1,4 +1,5 @@
-import DeleteControl from './DeleteControl'
+import AuthorName from './AuthorName'
+import MoreMenu from './MoreMenu'
 import { topLevelId } from '@/lib/comments'
 
 const REPLIES_SHOWN = 2   // per comment, before "View more"
@@ -11,7 +12,7 @@ function CommentRow({ comment, hasReplies, postId, deleteProps, replyTo, onReply
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-semibold text-ink">{commentAuthor(comment)}</span>
+        <span className="text-sm font-semibold text-ink"><AuthorName item={comment} name={commentAuthor(comment)} /></span>
         <span className="text-sm text-muted flex-shrink-0">
           {new Date(comment.created_at).toLocaleDateString()}
         </span>
@@ -28,12 +29,16 @@ function CommentRow({ comment, hasReplies, postId, deleteProps, replyTo, onReply
           Reply
         </button>
         {comment.is_mine && (
-          <DeleteControl
-            kind="comment"
-            id={comment.id}
-            postId={postId}
-            warning={hasReplies ? 'This also deletes its replies.' : null}
-            {...deleteProps}
+          <MoreMenu
+            del={{
+              kind: 'comment',
+              id: comment.id,
+              postId,
+              message: hasReplies
+                ? 'Delete this comment? Its replies will be deleted too.'
+                : 'Delete this comment?',
+            }}
+            deleteProps={deleteProps}
           />
         )}
       </div>

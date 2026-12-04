@@ -16,7 +16,7 @@ function Section({ title, children }) {
   )
 }
 
-export default function MeTab({ profile, loading, onLogout }) {
+export default function MeTab({ profile, loading, postCount, onLogout }) {
   return (
     <div>
       <h1 className="font-display font-extrabold text-3xl text-ink tracking-[-0.02em]">
@@ -29,6 +29,18 @@ export default function MeTab({ profile, loading, onLogout }) {
         </svg>
         Verified · {loading ? '' : profile?.zip_code || 'Oakland'}
       </p>
+
+      <Link
+        href="/me/posts"
+        className="mt-6 flex items-center justify-between gap-4 min-h-11 py-3 border-y border-line text-base text-brand font-medium"
+      >
+        Your posts
+        <span className="flex items-center gap-3">
+          {/* blank until the feed loads */}
+          <span className="text-muted font-normal">{postCount}</span>
+          <span aria-hidden="true">›</span>
+        </span>
+      </Link>
 
       <Section title="Alerts">
         <ul className="divide-y divide-line">
