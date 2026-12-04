@@ -3,6 +3,7 @@ import { useLanguage } from '@/i18n/LanguageProvider'
 import { useState, useEffect } from 'react'
 import TextTabs from './TextTabs'
 import { hasKey } from '@/i18n'
+import { timeAgo } from '@/lib/timeAgo'
 
 const VIOLENT = ['ASSAULT', 'ROBBERY', 'WEAPONS', 'HOMICIDE', 'RAPE', 'KIDNAPPING', 'DOMESTIC', 'BRANDISHING', 'THREATS']
 const PROPERTY = ['THEFT', 'BURG', 'VANDALISM', 'STOLEN', 'ARSON', 'VEHICLE']
@@ -41,20 +42,6 @@ const FILTERS = [
   { key: 'weapons', match: ['WEAPONS'] },
   { key: 'vandalism', match: ['VANDALISM'] },
 ]
-
-const localeFor = lang => (lang === 'es' ? 'es-US' : 'en-US')
-
-function timeAgo(datetime, now, lang, t) {
-  const then = new Date(datetime)
-  const mins = Math.max(0, Math.round((now - then) / 60000))
-  if (mins < 1) return t('safety.justNow')
-  if (mins < 60) return t('safety.minutesAgo', { n: mins })
-  const hours = Math.round(mins / 60)
-  if (hours < 24) return t('safety.hoursAgo', { n: hours })
-  const days = Math.round(hours / 24)
-  if (days < 7) return t('safety.daysAgo', { n: days })
-  return then.toLocaleDateString(localeFor(lang), { month: 'short', day: 'numeric' })
-}
 
 // "2026-10-01" / "2026-10-08" -> "Oct 1–8" or "1–8 de oct"
 function periodLabel({ start, end }, lang) {
