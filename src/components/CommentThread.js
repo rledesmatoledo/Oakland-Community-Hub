@@ -79,8 +79,15 @@ export default function CommentThread({
   const topLevel = []
   for (const comment of comments) {
     const topId = topLevelId(comment, comments)
-    if (topId === comment.id) topLevel.push(comment)
-    else threads.set(topId, [...(threads.get(topId) || []), comment])
+    if (topId === comment.id) {
+      topLevel.push(comment)
+      continue
+    }
+    // Hidden parent: hold its place where its first reply comes in
+    if (!threads.has(topId) && !comments.some(c => c.id === topId)) {
+      topLevel.push({ id: topId, isPlaceholder: true })
+    }
+    threads.set(topId, [...(threads.get(topId) || []), comment])
   }
   const rowProps = { postId, deleteProps, reportPropsFor, canReply, replyTo, onReplyTo }
 
@@ -92,7 +99,11 @@ export default function CommentThread({
         const hiddenCount = replies.length - shown.length
         return (
           <li key={comment.id} className="py-3">
-            <CommentRow comment={comment} hasReplies={replies.length > 0} {...rowProps} />
+            {comment.isPlaceholder ? (
+              <p className="text-base text-muted py-2">Comment hidden</p>
+            ) : (
+              <CommentRow comment={comment} hasReplies={replies.length > 0} {...rowProps} />
+            )}
             {replies.length > 0 && (
               <div className="ml-2 mt-1 pl-[15px] border-l border-line">
                 <ul className="flex flex-col gap-3">
