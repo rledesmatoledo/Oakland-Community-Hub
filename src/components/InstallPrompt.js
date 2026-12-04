@@ -1,5 +1,7 @@
 'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 import { useSyncExternalStore } from 'react'
+import { rich } from '@/i18n/rich'
 import {
   getInstallPromptMode,
   runInstallPrompt,
@@ -17,16 +19,17 @@ function ShareIcon() {
 
 // Install card at the top of the feed. When it shows is decided in lib/installPrompt.js.
 export default function InstallPrompt() {
+  const { t } = useLanguage()
   const mode = useSyncExternalStore(subscribeInstallPrompt, getInstallPromptMode, () => null)
   if (!mode) return null
 
   return (
-    <section aria-label="Get the app" className="mb-4 bg-surface border border-line rounded-xl pl-4 pr-1 pt-1 pb-2">
+    <section aria-label={t('install.title')} className="mb-4 bg-surface border border-line rounded-xl pl-4 pr-1 pt-1 pb-2">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display font-bold text-lg text-ink tracking-[-0.01em]">Get the app</h2>
+        <h2 className="font-display font-bold text-lg text-ink tracking-[-0.01em]">{t('install.title')}</h2>
         <button
           onClick={snoozeInstallPrompt}
-          aria-label="Dismiss"
+          aria-label={t('install.dismiss')}
           className="w-11 h-11 flex items-center justify-center flex-shrink-0 text-muted"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -37,8 +40,8 @@ export default function InstallPrompt() {
 
       <p className="pr-3 text-base text-ink">
         {mode === 'ios'
-          ? <>Tap the Share button <ShareIcon />, then Add to Home Screen.</>
-          : 'Add Oakland Hub to your home screen.'}
+          ? rich(t('install.ios'), { icon: <ShareIcon /> })
+          : t('install.android')}
       </p>
 
       <div className="mt-2 flex items-center gap-4">
@@ -47,11 +50,11 @@ export default function InstallPrompt() {
             onClick={runInstallPrompt}
             className="min-h-11 px-5 rounded-[10px] bg-accent text-ink text-base font-semibold"
           >
-            Install app
+            {t('install.button')}
           </button>
         )}
         <button onClick={snoozeInstallPrompt} className="min-h-11 min-w-11 text-base font-medium text-brand">
-          Not now
+          {t('install.notNow')}
         </button>
       </div>
     </section>

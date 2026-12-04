@@ -1,5 +1,5 @@
-import { RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
-import { BLOCKED_MESSAGE } from '@/lib/blocked'
+'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 
 // Fixed reply bar at the bottom of Post detail.
 export default function ReplyBar({
@@ -14,6 +14,7 @@ export default function ReplyBar({
   onCancelReply,
   inputRef,
 }) {
+  const { t } = useLanguage()
   return (
     <form
       onSubmit={e => {
@@ -24,11 +25,11 @@ export default function ReplyBar({
     >
       {replyingTo && (
         <div className="flex items-center justify-between gap-3">
-          <span className="min-w-0 truncate text-sm text-muted">Replying to {replyingTo}</span>
+          <span className="min-w-0 truncate text-sm text-muted">{t('reply.to', { name: replyingTo })}</span>
           <button
             type="button"
             onClick={onCancelReply}
-            aria-label="Cancel reply"
+            aria-label={t('reply.cancel')}
             className="w-11 h-11 -mr-3 flex items-center justify-center flex-shrink-0 text-muted"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -39,9 +40,9 @@ export default function ReplyBar({
       )}
       {error && (
         <p className="text-sm text-danger pt-1 pb-2">
-          {error === 'rate_limit' ? RATE_LIMIT_MESSAGE
-            : error === 'blocked' ? BLOCKED_MESSAGE
-            : <>Couldn&apos;t send. Please try again.</>}
+          {t(error === 'rate_limit' ? 'error.rateLimit'
+            : error === 'blocked' ? 'error.blocked'
+            : 'reply.error')}
         </p>
       )}
       <div className="flex gap-2">
@@ -50,8 +51,8 @@ export default function ReplyBar({
           type="text"
           value={text}
           onChange={e => onTextChange(e.target.value)}
-          placeholder={replyingTo ? 'Write a reply...' : 'Reply to this post...'}
-          aria-label="Reply"
+          placeholder={t(replyingTo ? 'reply.placeholderReply' : 'reply.placeholderPost')}
+          aria-label={t('reply.label')}
           className="flex-1 min-w-0 min-h-11 border border-field-border rounded-[10px] px-3 text-base text-ink placeholder:text-muted outline-none focus:border-brand"
         />
         <button
@@ -59,7 +60,7 @@ export default function ReplyBar({
           disabled={!text.trim() || sending}
           className="min-h-11 px-5 rounded-[10px] bg-accent text-ink font-semibold flex-shrink-0 disabled:opacity-50"
         >
-          Send
+          {t('reply.send')}
         </button>
       </div>
       <label className="flex flex-wrap items-center gap-x-2 min-h-11 cursor-pointer">
@@ -69,9 +70,9 @@ export default function ReplyBar({
           onChange={e => onAnonymousChange(e.target.checked)}
           className="w-4 h-4 accent-brand"
         />
-        <span className="text-sm text-ink">Reply anonymously</span>
+        <span className="text-sm text-ink">{t('reply.anonymous')}</span>
         <span className="text-sm text-muted">
-          {anonymous ? 'neighbors see your zip, not your name' : 'neighbors see your username'}
+          {t(anonymous ? 'reply.anonymousOn' : 'reply.anonymousOff')}
         </span>
       </label>
     </form>

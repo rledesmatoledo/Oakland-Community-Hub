@@ -1,10 +1,10 @@
 // How stored post categories are shown in the UI (see docs/design.md).
-// The database values stay the same; only labels and dot colors change.
+// The database values stay the same; only labels (dictionary keys) and dot colors change.
 export const CATEGORY_DISPLAY = {
-  general: { label: 'Neighbors', dot: 'bg-cat-neighbors' },
-  safety: { label: 'Safety', dot: 'bg-cat-safety' },
-  events: { label: 'Happening', dot: 'bg-cat-happening' },
-  resources: { label: 'Help', dot: 'bg-cat-help' },
+  general: { labelKey: 'category.general', dot: 'bg-cat-neighbors' },
+  safety: { labelKey: 'category.safety', dot: 'bg-cat-safety' },
+  events: { labelKey: 'category.events', dot: 'bg-cat-happening' },
+  resources: { labelKey: 'category.resources', dot: 'bg-cat-help' },
 }
 
 export function categoryDisplay(category) {
@@ -13,9 +13,9 @@ export function categoryDisplay(category) {
 
 // Feed filter tabs. `category: null` means show everything.
 export const FEED_FILTERS = [
-  { key: 'all', label: 'Everything', category: null },
-  { key: 'safety', label: 'Safety', category: 'safety' },
-  { key: 'neighbors', label: 'Neighbors', category: 'general' },
+  { key: 'all', labelKey: 'filter.all', category: null },
+  { key: 'safety', labelKey: 'category.safety', category: 'safety' },
+  { key: 'neighbors', labelKey: 'category.general', category: 'general' },
 ]
 
 // Categories offered in Compose (stored values). "events" and "resources" are no longer

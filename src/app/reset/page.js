@@ -1,11 +1,15 @@
 "use client"
+import { useLanguage } from '@/i18n/LanguageProvider'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
+import { authErrorKey } from '@/lib/authErrors'
+import { rich } from '@/i18n/rich'
 import Link from 'next/link'
 import AuthShell, { ErrorNotice, SuccessNotice, inputClass, labelClass, primaryButtonClass, linkClass, helperClass } from '@/components/AuthShell'
 
 export default function ResetPage() {
+  const { t } = useLanguage()
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -27,12 +31,7 @@ export default function ResetPage() {
           setStatus('ready')
           return
         }
-        // Supabase reports link errors (expired / already used) in the URL
-        const params = new URLSearchParams(
-          window.location.search + '&' + window.location.hash.substring(1)
-        )
-        const linkError = params.get('error_description')
-        if (linkError) setError(linkError)
+        // Expired or already-used links end up here
         setStatus(prev => (prev === 'ready' ? prev : 'invalid'))
       }
     })
@@ -49,14 +48,14 @@ export default function ResetPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password })
       if (error) {
-        setError(error.message)
+        setError(authErrorKey(error))
       } else {
-        setMessage('Password updated. You can now sign in.')
+        setMessage('auth.updated')
         await supabase.auth.signOut()
         setTimeout(() => router.push('/login'), 1500)
       }
     } catch (err) {
-      setError(err.message || 'Unexpected error')
+      setError(authErrorKey(err))
     } finally {
       setLoading(false)
     }
@@ -64,30 +63,29 @@ export default function ResetPage() {
 
   return (
     <AuthShell
-      title="Create a new password"
-      subtitle="Enter a new password to finish resetting your account."
+      title={t('auth.newTitle')}
+      subtitle={t('auth.newSubtitle')}
     >
-      {error && <ErrorNotice>{error}</ErrorNotice>}
-      {message && <SuccessNotice>{message}</SuccessNotice>}
+      {error && <ErrorNotice>{t(error)}</ErrorNotice>}
+      {message && <SuccessNotice>{t(message)}</SuccessNotice>}
 
       {status === 'checking' && (
-        <p className={`${helperClass} mb-4`}>Verifying your reset link...</p>
+        <p className={`${helperClass} mb-4`}>{t('auth.verifying')}</p>
       )}
       {status === 'invalid' && !message && (
         <p className="text-base text-muted mb-4">
-          This reset link is invalid or has expired.{' '}
-          <Link href="/forgot" className={linkClass}>Request a new one</Link>.
+          {rich(t('auth.linkInvalid'), { link: <Link href="/forgot" className={linkClass}>{t('auth.requestNew')}</Link> })}
         </p>
       )}
 
       <form onSubmit={handleReset} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="new-password" className={labelClass}>New password</label>
+          <label htmlFor="new-password" className={labelClass}>{t('auth.newPassword')}</label>
           <input
             id="new-password"
             type="password"
-            placeholder="New password"
-            aria-label="New password"
+            placeholder={t('auth.newPassword')}
+            aria-label={t('auth.newPassword')}
             value={password}
             onChange={e => setPassword(e.target.value)}
             aria-describedby="password-hint"
@@ -96,7 +94,7 @@ export default function ResetPage() {
             required
           />
           <p id="password-hint" className={helperClass}>
-            At least 8 characters, with uppercase, lowercase, and a number.
+            {t('auth.passwordHint')}
           </p>
         </div>
 
@@ -105,13 +103,12 @@ export default function ResetPage() {
           disabled={loading || status !== 'ready'}
           className={primaryButtonClass}
         >
-          {loading ? 'Updating...' : 'Update password'}
+          {t(loading ? 'auth.updating' : 'auth.update')}
         </button>
       </form>
 
       <p className={`text-center ${helperClass} mt-6`}>
-        Back to{' '}
-        <Link href="/login" className={linkClass}>Sign in</Link>
+        {rich(t('auth.backTo'), { link: <Link href="/login" className={linkClass}>{t('auth.signIn')}</Link> })}
       </p>
     </AuthShell>
   )

@@ -5,10 +5,10 @@ const TIME_ZONE = 'America/Los_Angeles'
 const dayFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
 })
-const dateLabelFormat = new Intl.DateTimeFormat('en-US', {
+const dateLabel = (date, lang) => date.toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', {
   timeZone: TIME_ZONE, weekday: 'short', month: 'short', day: 'numeric',
 })
-const timeFormat = new Intl.DateTimeFormat('en-US', {
+const timeLabel = (date, lang) => date.toLocaleTimeString(lang === 'es' ? 'es-US' : 'en-US', {
   timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit',
 })
 
@@ -31,13 +31,13 @@ export function addDays(day, count) {
 }
 
 // "Tue, Dec 8 · 9:30 AM"
-export function formatEventStart(event) {
+export function formatEventStart(event, lang, t) {
   if (isDateOnly(event.start)) {
     // Midday UTC is the same calendar day in Oakland
-    return `${dateLabelFormat.format(new Date(`${event.start}T20:00:00Z`))} · Time TBA`
+    return `${dateLabel(new Date(`${event.start}T20:00:00Z`), lang)} · ${t('events.timeTba')}`
   }
   const date = new Date(event.start)
-  return `${dateLabelFormat.format(date)} · ${timeFormat.format(date)}`
+  return `${dateLabel(date, lang)} · ${timeLabel(date, lang)}`
 }
 
 // By day, then by time; events without a known time come first in their day
@@ -47,20 +47,20 @@ export function compareEvents(a, b) {
 }
 
 // "This week" only holds weekdays left before the weekend, which fit no other group.
-const GROUPS = ['Today', 'This week', 'This weekend', 'Next week', 'Later']
+const GROUPS = ['today', 'thisWeek', 'thisWeekend', 'nextWeek', 'later']
 
 function groupFor(day, today) {
-  if (day <= today) return 'Today'
+  if (day <= today) return 'today'
   const weekday = new Date(`${today}T12:00:00Z`).getUTCDay()   // 0 = Sunday
   const sunday = addDays(today, (7 - weekday) % 7)
-  if (day > addDays(sunday, 7)) return 'Later'
-  if (day > sunday) return 'Next week'
-  return day >= addDays(sunday, -1) ? 'This weekend' : 'This week'
+  if (day > addDays(sunday, 7)) return 'later'
+  if (day > sunday) return 'nextWeek'
+  return day >= addDays(sunday, -1) ? 'thisWeekend' : 'thisWeek'
 }
 
-// [{ label, events }], without empty groups
+// [{ key, events }], without empty groups
 export function groupEvents(events, today) {
   return GROUPS
-    .map(label => ({ label, events: events.filter(e => groupFor(eventDay(e), today) === label) }))
+    .map(key => ({ key, events: events.filter(e => groupFor(eventDay(e), today) === key) }))
     .filter(group => group.events.length > 0)
 }

@@ -1,4 +1,5 @@
 'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -7,6 +8,7 @@ import { usePostActions } from '@/lib/usePostActions'
 import PostCard from '@/components/PostCard'
 
 export default function YourPostsPage() {
+  const { t } = useLanguage()
   const router = useRouter()
   const supabase = createClient()
   const [user, setUser] = useState(null)
@@ -49,21 +51,21 @@ export default function YourPostsPage() {
     <main className="min-h-screen bg-canvas text-ink font-body">
       <div className="px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
         <Link href="/?tab=me" className="inline-flex items-center min-h-11 text-base font-medium text-brand">
-          ‹ Me
+          ‹ {t('nav.me')}
         </Link>
         <h1 className="font-display font-extrabold text-3xl tracking-[-0.02em] leading-tight mt-2 mb-4">
-          Your posts
+          {t('yourPosts.title')}
         </h1>
 
         {!posts ? (
           <p className="text-base text-muted text-center mt-8">
-            {failed ? <>Couldn&apos;t load your posts. Please try again later.</> : 'Loading your posts…'}
+            {t(failed ? 'yourPosts.error' : 'yourPosts.loading')}
           </p>
         ) : posts.length === 0 ? (
           <div className="text-center mt-8">
-            <p className="text-base text-muted">You haven&apos;t posted yet.</p>
+            <p className="text-base text-muted">{t('yourPosts.empty')}</p>
             <Link href="/" className="inline-flex items-center min-h-11 text-base font-medium text-brand">
-              Go to the Feed
+              {t('yourPosts.goToFeed')}
             </Link>
           </div>
         ) : (

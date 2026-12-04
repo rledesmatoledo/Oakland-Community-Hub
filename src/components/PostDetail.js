@@ -1,7 +1,10 @@
+'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 import { useRef, useState } from 'react'
 import AuthorName from './AuthorName'
 import PostActions from './PostActions'
 import CommentThread, { commentAuthor } from './CommentThread'
+import { formatDate } from '@/i18n'
 import { topLevelId } from '@/lib/comments'
 import ReplyBar from './ReplyBar'
 import { CategoryTag, postAuthor } from './PostCard'
@@ -25,6 +28,7 @@ export default function PostDetail({
   deleteProps,
   reportPropsFor,
 }) {
+  const { lang, t } = useLanguage()
   const inputRef = useRef(null)
   const [expanded, setExpanded] = useState(() => new Set())   // comments showing all replies
   const replyingTo = replyTo && comments?.find(c => c.id === replyTo && !c.is_hidden)
@@ -55,13 +59,13 @@ export default function PostDetail({
         <div className="flex items-center justify-between gap-3">
           <CategoryTag category={post.category} />
           <span className="text-sm text-muted">
-            {new Date(post.created_at).toLocaleDateString()}
+            {formatDate(lang, post.created_at)}
           </span>
         </div>
         <p className="font-display font-bold text-2xl leading-snug tracking-[-0.01em] text-ink mt-3">
           {post.content}
         </p>
-        <p className="text-sm text-muted mt-3"><AuthorName item={post} name={postAuthor(post)} /></p>
+        <p className="text-sm text-muted mt-3"><AuthorName item={post} name={postAuthor(post, t)} /></p>
         <div className="mt-1">
           <PostActions post={post} {...actionProps} />
         </div>
@@ -88,7 +92,7 @@ export default function PostDetail({
           onSend={handleSend}
           sending={sendingReply}
           error={replyError}
-          replyingTo={replyingTo ? commentAuthor(replyingTo) : null}
+          replyingTo={replyingTo ? commentAuthor(replyingTo, t) : null}
           onCancelReply={() => onReplyTo(null)}
           inputRef={inputRef}
         />

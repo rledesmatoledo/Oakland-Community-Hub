@@ -1,23 +1,27 @@
+'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 import AuthorName from './AuthorName'
 import HiddenNote from './HiddenNote'
 import MoreMenu from './MoreMenu'
 import ReportPicker from './ReportPicker'
+import { formatDate } from '@/i18n'
 import { topLevelId } from '@/lib/comments'
 
 const REPLIES_SHOWN = 2   // per comment, before "View more"
 
-export function commentAuthor(comment) {
-  return comment.is_anonymous ? 'Anonymous' : comment.author_name || 'Oakland Resident'
+export function commentAuthor(comment, t) {
+  return comment.is_anonymous ? t('post.anonymous') : comment.author_name || t('common.resident')
 }
 
 function CommentRow({ comment, hasReplies, postId, deleteProps, reportPropsFor, canReply, replyTo, onReplyTo }) {
+  const { lang, t } = useLanguage()
   const report = reportPropsFor('comment', comment.id, postId)
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-semibold text-ink"><AuthorName item={comment} name={commentAuthor(comment)} /></span>
+        <span className="text-sm font-semibold text-ink"><AuthorName item={comment} name={commentAuthor(comment, t)} /></span>
         <span className="text-sm text-muted flex-shrink-0">
-          {new Date(comment.created_at).toLocaleDateString()}
+          {formatDate(lang, comment.created_at)}
         </span>
       </div>
       <p className="text-base text-ink mt-1">{comment.content}</p>
@@ -31,7 +35,7 @@ function CommentRow({ comment, hasReplies, postId, deleteProps, reportPropsFor, 
               replyTo === comment.id ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
             }`}
           >
-            Reply
+            {t('comments.reply')}
           </button>
         )}
         <MoreMenu
@@ -40,9 +44,7 @@ function CommentRow({ comment, hasReplies, postId, deleteProps, reportPropsFor, 
                 kind: 'comment',
                 id: comment.id,
                 postId,
-                message: hasReplies
-                  ? 'Delete this comment? Its replies will be deleted too.'
-                  : 'Delete this comment?',
+                message: t(hasReplies ? 'delete.commentReplies' : 'delete.comment'),
               }
             : null}
           report={comment.is_mine ? null : report}
@@ -68,11 +70,12 @@ export default function CommentThread({
   deleteProps,
   reportPropsFor,
 }) {
+  const { t } = useLanguage()
   if (!comments) {
-    return <p className="text-base text-muted py-4">Loading replies...</p>
+    return <p className="text-base text-muted py-4">{t('comments.loading')}</p>
   }
   if (comments.length === 0) {
-    return <p className="text-base text-muted py-4">No replies yet.</p>
+    return <p className="text-base text-muted py-4">{t('comments.empty')}</p>
   }
 
   const threads = new Map()   // top-level id -> its replies
@@ -100,7 +103,7 @@ export default function CommentThread({
         return (
           <li key={comment.id} className="py-3">
             {comment.isPlaceholder ? (
-              <p className="text-base text-muted py-2">Comment hidden</p>
+              <p className="text-base text-muted py-2">{t('comments.hidden')}</p>
             ) : (
               <CommentRow comment={comment} hasReplies={replies.length > 0} {...rowProps} />
             )}
@@ -122,7 +125,7 @@ export default function CommentThread({
                     onClick={() => onExpand(comment.id)}
                     className="min-h-11 text-sm font-medium text-brand"
                   >
-                    View {hiddenCount} more {hiddenCount === 1 ? 'reply' : 'replies'}
+                    {t('comments.viewMore', { count: hiddenCount })}
                   </button>
                 )}
               </div>

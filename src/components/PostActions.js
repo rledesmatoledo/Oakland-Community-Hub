@@ -1,3 +1,5 @@
+'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 import HiddenNote from './HiddenNote'
 import MoreMenu from './MoreMenu'
 import ReportPicker from './ReportPicker'
@@ -6,6 +8,7 @@ import ReportPicker from './ReportPicker'
 // picker. Used by PostCard and PostDetail. `children` go right after the upvote
 // button. A hidden post shows a note instead, and keeps only Delete.
 export default function PostActions({ post, onToggleUpvote, report, deleteProps, children }) {
+  const { t } = useLanguage()
   return (
     <>
       {post.is_hidden && <HiddenNote />}
@@ -15,7 +18,7 @@ export default function PostActions({ post, onToggleUpvote, report, deleteProps,
             <button
               onClick={onToggleUpvote}
               aria-pressed={post.i_upvoted}
-              aria-label={`${post.i_upvoted ? 'Remove upvote' : 'Upvote'} (${post.upvote_count})`}
+              aria-label={t(post.i_upvoted ? 'post.removeUpvote' : 'post.upvote', { count: post.upvote_count })}
               className={`min-h-11 flex items-center gap-1.5 text-sm font-medium ${
                 post.i_upvoted ? 'text-accent-ink' : 'text-muted'
               }`}
@@ -31,7 +34,7 @@ export default function PostActions({ post, onToggleUpvote, report, deleteProps,
         )}
         <MoreMenu
           del={post.is_mine
-            ? { kind: 'post', id: post.id, message: 'Delete this post? Its comments will be deleted too.' }
+            ? { kind: 'post', id: post.id, message: t('delete.post') }
             : null}
           report={post.is_mine ? null : report}
           deleteProps={deleteProps}

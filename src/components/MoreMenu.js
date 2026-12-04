@@ -1,6 +1,9 @@
+'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 import { useEffect, useRef, useState } from 'react'
 
 function DeleteDialog({ message, onCancel, onConfirm }) {
+  const { t } = useLanguage()
   const ref = useRef(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -27,7 +30,7 @@ function DeleteDialog({ message, onCancel, onConfirm }) {
           onClick={onCancel}
           className="min-h-11 px-5 rounded-[10px] border border-field-border text-base font-medium text-ink"
         >
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           disabled={deleting}
@@ -37,7 +40,7 @@ function DeleteDialog({ message, onCancel, onConfirm }) {
           }}
           className="min-h-11 px-5 rounded-[10px] bg-danger text-base font-semibold text-white disabled:opacity-50"
         >
-          Delete
+          {t('common.delete')}
         </button>
       </div>
     </dialog>
@@ -49,6 +52,7 @@ const itemClass = 'block w-full min-h-11 px-4 text-left text-base whitespace-now
 // "···" menu on posts and comments: Delete on your own, Report on other people's. The delete confirm/error state lives in lib/usePostActions.js.
 // del: { kind, id, postId, message } or null. report: reportPropsFor result or null.
 export default function MoreMenu({ del, report, deleteProps }) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -73,12 +77,12 @@ export default function MoreMenu({ del, report, deleteProps }) {
   return (
     <span className="ml-auto inline-flex items-center gap-3">
       {del && deleteProps.deleteErrors[key] && (
-        <span className="text-sm text-danger">Couldn&apos;t delete. Try again.</span>
+        <span className="text-sm text-danger">{t('delete.error')}</span>
       )}
       <span ref={ref} className="relative">
         <button
           onClick={() => setOpen(!open)}
-          aria-label="More options"
+          aria-label={t('menu.more')}
           aria-expanded={open}
           className="w-11 h-11 -mr-2 flex items-center justify-center text-lg font-bold text-muted hover:text-ink"
         >
@@ -95,7 +99,7 @@ export default function MoreMenu({ del, report, deleteProps }) {
                 }}
                 className={`${itemClass} text-danger`}
               >
-                Delete
+                {t('common.delete')}
               </button>
             )}
             {report && (
@@ -107,7 +111,7 @@ export default function MoreMenu({ del, report, deleteProps }) {
                 }}
                 className={`${itemClass} ${report.status === 'done' ? 'text-muted' : 'text-ink'}`}
               >
-                {report.status === 'done' ? 'Reported' : 'Report'}
+                {t(report.status === 'done' ? 'menu.reported' : 'menu.report')}
               </button>
             )}
           </span>

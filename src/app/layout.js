@@ -1,5 +1,7 @@
 import { Schibsted_Grotesk, Public_Sans } from "next/font/google";
 import InstallListener from "@/components/InstallListener";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
+import { getLang, getT } from "@/i18n/server";
 import "./globals.css";
 
 const displayFont = Schibsted_Grotesk({
@@ -14,28 +16,32 @@ const bodyFont = Public_Sans({
   variable: "--font-body",
 });
 
-export const metadata = {
-  title: "Oakland Community Hub",
-  description: "A community app for Oakland residents",
-  robots: { index: false, follow: false },
-  appleWebApp: {
-    capable: true,
-    title: "Oakland Hub",
-    statusBarStyle: "default",
-  },
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return {
+    title: "Oakland Community Hub",
+    description: t("app.description"),
+    robots: { index: false, follow: false },
+    appleWebApp: {
+      capable: true,
+      title: "Oakland Hub",
+      statusBarStyle: "default",
+    },
+  };
+}
 
 export const viewport = {
   themeColor: "#FBFAF7",
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const lang = await getLang();
   return (
-    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
+    <html lang={lang} className={`${displayFont.variable} ${bodyFont.variable}`}>
       <body>
         <InstallListener />
-        {children}
+        <LanguageProvider initialLang={lang}>{children}</LanguageProvider>
       </body>
     </html>
   );

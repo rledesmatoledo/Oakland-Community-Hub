@@ -1,4 +1,7 @@
-import help from '@/content/help.json'
+'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
+import helpEn from '@/content/help.json'
+import helpEs from '@/content/help.es.json'
 
 // Hidden during the beta. Set to true to show "Know your rights" again.
 const SHOW_RIGHTS = false
@@ -17,6 +20,7 @@ function SectionHeading({ children, note }) {
 }
 
 function CallCard({ card }) {
+  const { t } = useLanguage()
   const hasLink = card.link && !isTodo(card.link.url)
   // Web links open in a new tab; sms:/tel: links open the phone's app
   const isWeb = hasLink && /^https?:/.test(card.link.url)
@@ -25,7 +29,7 @@ function CallCard({ card }) {
       <a
         href={`tel:${card.tel}`}
         className="flex-1 p-4 min-h-24 flex flex-col justify-center"
-        aria-label={`Call ${card.number}: ${card.label}`}
+        aria-label={t('help.call', { number: card.number, label: card.label })}
       >
         <span className={`font-display font-extrabold text-2xl tracking-[-0.02em] ${card.danger ? 'text-danger' : 'text-ink'}`}>
           {card.number}
@@ -40,11 +44,11 @@ function CallCard({ card }) {
             className="min-h-11 px-4 border-t border-line-soft flex items-center text-sm font-medium text-brand"
           >
             {card.link.label}
-            {isWeb && <><span aria-hidden="true">&nbsp;↗</span><span className="sr-only"> (opens in a new tab)</span></>}
+            {isWeb && <><span aria-hidden="true">&nbsp;↗</span><span className="sr-only">{' '}{t('common.newTab')}</span></>}
           </a>
         ) : (
           <span className="min-h-11 px-4 border-t border-line-soft flex items-center text-sm text-muted">
-            {card.link.label}: link coming soon
+            {t('help.labelSoon', { label: card.link.label })}
           </span>
         )
       )}
@@ -53,6 +57,7 @@ function CallCard({ card }) {
 }
 
 function LinkRow({ row }) {
+  const { t } = useLanguage()
   const text = (
     <>
       <span className="block text-base font-medium text-ink">{row.title}</span>
@@ -63,7 +68,7 @@ function LinkRow({ row }) {
     return (
       <div className="py-3 min-h-11 flex items-center justify-between gap-3">
         <div>{text}</div>
-        <span className="text-sm text-muted flex-shrink-0">Link coming soon</span>
+        <span className="text-sm text-muted flex-shrink-0">{t('help.linkSoon')}</span>
       </div>
     )
   }
@@ -76,7 +81,7 @@ function LinkRow({ row }) {
     >
       <div>{text}</div>
       <span className="text-brand flex-shrink-0" aria-hidden="true">↗</span>
-      <span className="sr-only">(opens in a new tab)</span>
+      <span className="sr-only">{t('common.newTab')}</span>
     </a>
   )
 }
@@ -92,6 +97,8 @@ function LinkRows({ rows }) {
 }
 
 export default function HelpTab() {
+  const { lang } = useLanguage()
+  const help = lang === 'es' ? helpEs : helpEn
   return (
     <div>
       <h1 className="font-display font-extrabold text-3xl text-ink tracking-[-0.02em]">{help.title}</h1>

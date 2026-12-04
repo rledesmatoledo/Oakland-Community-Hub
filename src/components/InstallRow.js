@@ -1,4 +1,5 @@
 'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 import { useState, useSyncExternalStore } from 'react'
 
 const QUERY = '(display-mode: standalone)'
@@ -11,6 +12,7 @@ function subscribe(onChange) {
 
 // Hidden when the app is already running from the home screen.
 export default function InstallRow() {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const standalone = useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false)
 
@@ -24,12 +26,12 @@ export default function InstallRow() {
         aria-controls="install-steps"
         className="w-full min-h-11 py-3 flex items-center justify-between gap-4 text-left text-base text-ink"
       >
-        Add to home screen
+        {t('install.row')}
         <span className="text-muted" aria-hidden="true">{open ? '−' : '+'}</span>
       </button>
       <div id="install-steps" hidden={!open} className="pb-3 text-sm text-muted">
-        <p>iPhone: tap Share, then Add to Home Screen.</p>
-        <p className="mt-1">Android: tap the menu, then Install app.</p>
+        <p>{t('install.stepsIos')}</p>
+        <p className="mt-1">{t('install.stepsAndroid')}</p>
       </div>
     </div>
   )

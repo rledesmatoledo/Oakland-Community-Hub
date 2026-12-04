@@ -1,46 +1,43 @@
-import { RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
+'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 
-const REPORT_REASONS = [
-  { value: 'spam', label: 'Spam' },
-  { value: 'harassment', label: 'Harassment' },
-  { value: 'misinformation', label: 'Misinformation' },
-  { value: 'other', label: 'Other' },
-]
+const REPORT_REASONS = ['spam', 'harassment', 'misinformation', 'other']
 
 // Report reasons and result message for a post or comment.
 // `report` comes from reportPropsFor in lib/usePostActions.js.
 export default function ReportPicker({ kind, report }) {
+  const { t } = useLanguage()
   return (
     <>
       {report.isOpen && (
         <div className="mt-2 border-t border-line-soft pt-3">
-          <p className="text-sm text-muted">Why are you reporting this {kind}?</p>
+          <p className="text-sm text-muted">{t(`report.why.${kind}`)}</p>
           <div className="flex flex-wrap gap-x-5">
-            {REPORT_REASONS.map(r => (
+            {REPORT_REASONS.map(reason => (
               <button
-                key={r.value}
-                onClick={() => report.onReport(r.value)}
+                key={reason}
+                onClick={() => report.onReport(reason)}
                 className="min-h-11 text-sm text-ink hover:text-danger"
               >
-                {r.label}
+                {t(`report.${reason}`)}
               </button>
             ))}
             <button onClick={report.onCancel} className="min-h-11 text-sm text-muted">
-              Cancel
+              {t('common.cancel')}
             </button>
           </div>
         </div>
       )}
       {report.status === 'done' && (
         <p className="text-sm text-muted mt-1">
-          {kind === 'post' ? 'Post' : 'Comment'} reported. Thank you for keeping Oakland Hub safe.
+          {t(`report.done.${kind}`)}
         </p>
       )}
       {report.status === 'error' && (
-        <p className="text-sm text-danger mt-1">Couldn&apos;t send report. Please try again.</p>
+        <p className="text-sm text-danger mt-1">{t('report.error')}</p>
       )}
       {report.status === 'rate_limit' && (
-        <p className="text-sm text-danger mt-1">{RATE_LIMIT_MESSAGE}</p>
+        <p className="text-sm text-danger mt-1">{t('error.rateLimit')}</p>
       )}
     </>
   )

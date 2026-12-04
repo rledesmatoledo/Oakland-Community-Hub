@@ -1,0 +1,64 @@
+{
+  "title": "Ayuda cerca de ti",
+  "subtitle": "Apoyo gratis para vecinos de Oakland. No necesitas cuenta.",
+  "reachNow": {
+    "heading": "Habla con alguien ahora",
+    "cards": [
+      { "number": "911", "label": "Emergencia", "tel": "911", "danger": true },
+      {
+        "number": "988",
+        "label": "Línea de crisis · llama o manda un mensaje",
+        "tel": "988",
+        "link": { "label": "Enviar mensaje", "url": "sms:988" }
+      },
+      { "number": "211", "label": "Comida, vivienda y más", "tel": "211" },
+      {
+        "number": "OAK 311",
+        "label": "Baches, alumbrado público",
+        "tel": "+15106155566",
+        "link": { "label": "Reportar en línea", "url": "https://www.oaklandca.gov/311" }
+      }
+    ]
+  },
+  "everyday": {
+    "heading": "Apoyo para el día a día",
+    "rows": [
+      {
+        "title": "Comida y despensa",
+        "description": "Apoyo con comida y despensa",
+        "url": "https://www.oaklandca.gov/Community/Food-Services/Food-Distribution-in-Oakland"
+      },
+      {
+        "title": "Vivienda",
+        "description": "Apoyo con la vivienda",
+        "url": "https://www.oaklandca.gov/Community/Housing-Programs-Support/Accessing-Affordable-Housing/Housing-Resource-Center"
+      }
+    ]
+  },
+  "rights": {
+    "heading": "Conoce tus derechos",
+    "note": "De fuentes oficiales y de ayuda legal",
+    "rows": [
+      {
+        "title": "Si rentas tu vivienda",
+        "description": "Oakland Rent Adjustment Program",
+        "url": "TODO: Oakland Rent Adjustment Program link"
+      },
+      {
+        "title": "En el trabajo",
+        "description": "California Labor Commissioner",
+        "url": "TODO: California Labor Commissioner link"
+      },
+      {
+        "title": "Si te detiene la policía",
+        "description": "ACLU of Northern California",
+        "url": "TODO: ACLU of Northern California link"
+      },
+      {
+        "title": "Inmigración",
+        "description": "Immigrant Legal Resource Center",
+        "url": "TODO: Immigrant Legal Resource Center link"
+      }
+    ]
+  }
+}

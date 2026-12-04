@@ -1,3 +1,4 @@
+import LanguageToggle from './LanguageToggle'
 import { Wordmark } from './OakLogo'
 
 // Shared look for login, signup, forgot and reset (docs/design.md).
@@ -33,7 +34,10 @@ export default function AuthShell({ title, subtitle, children }) {
   return (
     <main className="min-h-screen bg-canvas">
       <div className="max-w-md mx-auto px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
-        <Wordmark />
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <Wordmark />
+          <LanguageToggle />
+        </div>
         <h1 className="font-display font-extrabold text-3xl text-ink tracking-[-0.02em] leading-tight mt-10">
           {title}
         </h1>

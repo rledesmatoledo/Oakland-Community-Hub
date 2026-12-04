@@ -1,3 +1,5 @@
+'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 const ICON_PROPS = {
   width: 24,
   height: 24,
@@ -13,7 +15,6 @@ const ICON_PROPS = {
 const TABS = [
   {
     key: 'feed',
-    label: 'Feed',
     icon: (
       <svg {...ICON_PROPS}>
         <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
@@ -22,7 +23,6 @@ const TABS = [
   },
   {
     key: 'safety',
-    label: 'Safety',
     icon: (
       <svg {...ICON_PROPS}>
         <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />
@@ -31,7 +31,6 @@ const TABS = [
   },
   {
     key: 'help',
-    label: 'Help',
     icon: (
       <svg {...ICON_PROPS}>
         <circle cx="12" cy="12" r="9" />
@@ -42,7 +41,6 @@ const TABS = [
   },
   {
     key: 'me',
-    label: 'Me',
     icon: (
       <svg {...ICON_PROPS}>
         <circle cx="12" cy="8" r="4" />
@@ -53,6 +51,7 @@ const TABS = [
 ]
 
 export default function BottomNav({ activeTab, onTabChange }) {
+  const { t } = useLanguage()
   return (
     <nav className="fixed bottom-0 w-full bg-surface border-t border-line flex pb-[env(safe-area-inset-bottom)]">
       {TABS.map(tab => (
@@ -65,7 +64,7 @@ export default function BottomNav({ activeTab, onTabChange }) {
           }`}
         >
           {tab.icon}
-          {tab.label}
+          {t(`nav.${tab.key}`)}
         </button>
       ))}
     </nav>

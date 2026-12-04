@@ -1,8 +1,11 @@
 import BackLink from '@/components/BackLink'
+import { rich } from '@/i18n/rich'
+import { getT } from '@/i18n/server'
 import { linkClass } from '@/components/AuthShell'
 
-export const metadata = {
-  title: 'Privacy · Oakland Hub',
+export async function generateMetadata() {
+  const t = await getT()
+  return { title: `${t('privacy.title')} · Oakland Hub` }
 }
 
 function Section({ title, children }) {
@@ -22,101 +25,71 @@ function Email() {
   return <a href="mailto:hello@theoaklandhub.org" className={linkClass}>hello@theoaklandhub.org</a>
 }
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const t = await getT()
   return (
     <main className="min-h-screen bg-canvas text-ink font-body">
       <div className="max-w-[640px] mx-auto px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] text-base leading-relaxed">
         <BackLink />
-        <h1 className="font-display font-extrabold text-3xl tracking-[-0.02em] leading-tight mt-2">Privacy</h1>
-        <p className="text-sm text-muted mt-1">Last updated December 2026 · Beta</p>
+        <h1 className="font-display font-extrabold text-3xl tracking-[-0.02em] leading-tight mt-2">{t('privacy.title')}</h1>
+        <p className="text-sm text-muted mt-1">{t('privacy.updated')}</p>
 
         <div className="mt-2 divide-y divide-line">
-          <Section title="The short version">
-            <p>
-              Oakland Hub is a small, independent neighborhood board for Oakland. We collect as
-              little as we can, we don&apos;t sell your data, and we don&apos;t run ads or tracking.
-            </p>
+          <Section title={t('privacy.short.title')}>
+            <p>{t('privacy.short.text')}</p>
           </Section>
 
-          <Section title="What we collect">
+          <Section title={t('privacy.collect.title')}>
             <List>
-              <li>Your email and password. Your password is stored in scrambled form, so we can&apos;t see it.</li>
-              <li>Your username and Oakland zip code.</li>
-              <li>What you post: posts, comments, upvotes, and reports.</li>
+              <li>{t('privacy.collect.1')}</li>
+              <li>{t('privacy.collect.2')}</li>
+              <li>{t('privacy.collect.3')}</li>
             </List>
-            <p>
-              We don&apos;t ask for your real name, address, phone number, location, or immigration
-              status.
-            </p>
+            <p>{t('privacy.collect.text')}</p>
           </Section>
 
-          <Section title="Anonymous posts">
-            <p>
-              When you post anonymously, other users can&apos;t see who wrote it. Our database still
-              links the post to your account so we can handle abuse reports and delete your posts if
-              you delete your account.
-            </p>
+          <Section title={t('privacy.anonymous.title')}>
+            <p>{t('privacy.anonymous.text')}</p>
           </Section>
 
-          <Section title="Safety data">
-            <p>
-              The Safety tab shows public Oakland Police Department data from the City of
-              Oakland&apos;s open data portal. We show it at the block level only, never exact
-              addresses.
-            </p>
+          <Section title={t('privacy.safety.title')}>
+            <p>{t('privacy.safety.text')}</p>
           </Section>
 
-          <Section title="Services we use">
+          <Section title={t('privacy.services.title')}>
             <List>
-              <li>Supabase stores accounts and posts.</li>
-              <li>Vercel hosts the site.</li>
-              <li>Cloudflare Turnstile checks that sign-ups aren&apos;t bots.</li>
-              <li>Resend sends account emails, like confirmations and password resets.</li>
-              <li>
-                Ticketmaster and the City of Oakland&apos;s meeting calendar provide event listings.
-                We don&apos;t send them your information; tapping an event opens their site.
-              </li>
+              <li>{t('privacy.services.1')}</li>
+              <li>{t('privacy.services.2')}</li>
+              <li>{t('privacy.services.3')}</li>
+              <li>{t('privacy.services.4')}</li>
+              <li>{t('privacy.services.5')}</li>
             </List>
-            <p>
-              These services may log basic technical info like IP addresses to keep things running
-              and secure.
-            </p>
+            <p>{t('privacy.services.text')}</p>
           </Section>
 
-          <Section title="Legal requests">
-            <p>
-              Other than the services listed above, we don&apos;t share your information with
-              anyone unless the law requires it. Because we collect so little, there is little we
-              could share.
-            </p>
+          <Section title={t('privacy.legal.title')}>
+            <p>{t('privacy.legal.text')}</p>
           </Section>
 
-          <Section title="Deleting your account">
-            <p>
-              Email <Email /> from the email on your account and ask us to delete it. We&apos;ll
-              delete your account, posts, comments, upvotes, and reports within 30 days.
-            </p>
+          <Section title={t('privacy.deleting.title')}>
+            <p>{rich(t('privacy.deleting.text'), { email: <Email /> })}</p>
           </Section>
 
-          <Section title="Who can use Oakland Hub">
-            <p>You must be at least 18 years old.</p>
+          <Section title={t('privacy.who.title')}>
+            <p>{t('privacy.who.text')}</p>
           </Section>
 
-          <Section title="Changes to this page">
-            <p>
-              If we change how Oakland Hub handles your information, we&apos;ll update this page and
-              the &quot;Last updated&quot; date. For big changes, we&apos;ll also post a notice in
-              the app.
-            </p>
+          <Section title={t('privacy.changes.title')}>
+            <p>{t('privacy.changes.text')}</p>
           </Section>
 
-          <Section title="Contact">
-            <p>Questions? Email <Email />.</p>
+          <Section title={t('privacy.contact.title')}>
+            <p>{rich(t('privacy.contact.text'), { email: <Email /> })}</p>
           </Section>
         </div>
 
         <p className="border-t border-line text-sm text-muted text-center pt-6">
-          Made in Oakland · Not affiliated with the City of Oakland
+          {t('common.madeIn')}
         </p>
       </div>
     </main>

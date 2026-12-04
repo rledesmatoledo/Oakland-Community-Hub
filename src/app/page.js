@@ -1,4 +1,5 @@
 'use client'
+import { useLanguage } from '@/i18n/LanguageProvider'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
@@ -31,6 +32,7 @@ function feedPostsQuery(supabase) {
 }
 
 export default function HomePage() {
+  const { t } = useLanguage()
   const [activeTab, setActiveTab] = useState('feed')
   const [user, setUser] = useState(null)
   const router = useRouter()
@@ -380,7 +382,7 @@ export default function HomePage() {
       <div className="min-h-screen">
         <PostDetail
           post={openPost}
-          backLabel={fromYourPosts ? 'Your posts' : 'Feed'}
+          backLabel={t(fromYourPosts ? 'yourPosts.title' : 'nav.feed')}
           // replace, so the phone's back button doesn't reopen this screen
           onBack={() => (fromYourPosts ? router.replace('/me/posts') : setOpenPostId(null))}
           actionProps={actionPropsFor(openPost)}
@@ -413,17 +415,17 @@ export default function HomePage() {
         {activeTab === 'feed' && (
           <div>
             {refreshing && (
-              <p role="status" className="text-sm text-muted text-center pb-3">Refreshing…</p>
+              <p role="status" className="text-sm text-muted text-center pb-3">{t('feed.refreshing')}</p>
             )}
             {user && <InstallPrompt />}
             <EventsStrip events={events} />
             <FeedFilters activeFilter={feedFilter} onFilterChange={setFeedFilter} />
 
             {posts.length === 0 ? (
-              <p className="text-base text-muted text-center mt-8">No posts yet. Be the first!</p>
+              <p className="text-base text-muted text-center mt-8">{t('feed.empty')}</p>
             ) : visiblePosts.length === 0 ? (
               <p className="text-base text-muted text-center mt-8">
-                No {activeFilter.label} posts right now.
+                {t('feed.emptyFilter', { filter: t(activeFilter.labelKey) })}
               </p>
             ) : (
               <div className="flex flex-col gap-3">
@@ -438,7 +440,7 @@ export default function HomePage() {
                   />
                 ))}
                 <p className="text-sm text-muted text-center py-6">
-                  That&apos;s everything on your block for now.
+                  {t('feed.end')}
                 </p>
               </div>
             )}
