@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import BottomNav from '@/components/BottomNav'
 import Header from '@/components/Header'
-import EventsStrip from '@/components/EventsStrip'
+import AroundOakland from '@/components/AroundOakland'
 import FeedFilters from '@/components/FeedFilters'
 import HelpTab from '@/components/HelpTab'
 import ComposeView from '@/components/ComposeView'
@@ -22,6 +22,7 @@ import { isBlocked } from '@/lib/blocked'
 const REFRESH_THROTTLE_MS = 10_000   // focus / visibility refetches
 const REFRESH_INTERVAL_MS = 60_000   // while the page is visible
 const EVENTS_REFRESH_MS = 60 * 60_000
+const NEWS_REFRESH_MS = 30 * 60_000
 const PULL_DISTANCE_PX = 70
 
 function feedPostsQuery(supabase) {
@@ -61,8 +62,10 @@ export default function HomePage() {
   const [refreshing, setRefreshing] = useState(false)   // pull-to-refresh in progress
   const [reloads, setReloads] = useState(0)   // bumped after posting, upvoting or deleting
   const ignoreLoads = useRef(false)    // true after unmount, so late responses are dropped
-  const [events, setEvents] = useState([])   // "Upcoming in Oakland" strip
+  const [events, setEvents] = useState([])   // "Around Oakland" strip
   const lastEventsLoadAt = useRef(0)
+  const [news, setNews] = useState({ headlines: [], loadedAt: 0 })
+  const lastNewsLoadAt = useRef(0)
   const lastLoadAt = useRef(0)
   const loadCount = useRef(0)
   const newestApplied = useRef(0)
@@ -109,6 +112,19 @@ export default function HomePage() {
     }
   }, [])
 
+  // Same as events: the feed works without headlines, so errors keep the old ones
+  const loadNews = useCallback(async () => {
+    lastNewsLoadAt.current = Date.now()
+    try {
+      const res = await fetch('/api/news')
+      if (!res.ok) return
+      const data = await res.json()
+      if (!ignoreLoads.current) setNews({ headlines: data.headlines, loadedAt: Date.now() })
+    } catch (error) {
+      console.log(error)
+    }
+  }, [])
+
   useEffect(() => {
     // Set to true on unmount so late responses are dropped
     let ignore = false
@@ -136,6 +152,7 @@ export default function HomePage() {
       // Only load the feed once we know someone is signed in
       loadFeed()
       loadEvents()
+      loadNews()
 
       supabase
         .from('profiles')
@@ -154,7 +171,7 @@ export default function HomePage() {
       ignore = true
       ignoreLoads.current = true
     }
-  }, [supabase, router, loadFeed, loadEvents, getComments])
+  }, [supabase, router, loadFeed, loadEvents, loadNews, getComments])
 
   // Reload after one of our own changes
   useEffect(() => {
@@ -173,6 +190,7 @@ export default function HomePage() {
     function refetchIfDue() {
       if (document.visibilityState !== 'visible') return
       if (Date.now() - lastEventsLoadAt.current >= EVENTS_REFRESH_MS) loadEvents()
+      if (Date.now() - lastNewsLoadAt.current >= NEWS_REFRESH_MS) loadNews()
       if (Date.now() - lastLoadAt.current < REFRESH_THROTTLE_MS) return
       loadFeed()
     }
@@ -201,7 +219,7 @@ export default function HomePage() {
       document.removeEventListener('visibilitychange', handleVisibility)
       window.removeEventListener('focus', refetchIfDue)
     }
-  }, [user, loadFeed, loadEvents])
+  }, [user, loadFeed, loadEvents, loadNews])
 
   // The post shown in Post detail (gone if it was deleted)
   const openPost = openPostId ? posts.find(p => p.id === openPostId) : null
@@ -418,7 +436,7 @@ export default function HomePage() {
               <p role="status" className="text-sm text-muted text-center pb-3">{t('feed.refreshing')}</p>
             )}
             {user && <InstallPrompt />}
-            <EventsStrip events={events} />
+            <AroundOakland events={events} news={news} />
             <FeedFilters activeFilter={feedFilter} onFilterChange={setFeedFilter} />
 
             {posts.length === 0 ? (

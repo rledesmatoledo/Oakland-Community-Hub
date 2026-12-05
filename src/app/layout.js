@@ -41,7 +41,10 @@ export default async function RootLayout({ children }) {
     <html lang={lang} className={`${displayFont.variable} ${bodyFont.variable}`}>
       <body>
         <InstallListener />
-        <LanguageProvider initialLang={lang}>{children}</LanguageProvider>
+        <LanguageProvider initialLang={lang}>
+          {/* Phone-width column, centered on wider screens; the canvas shows on both sides */}
+          <div className="max-w-[480px] mx-auto min-h-screen">{children}</div>
+        </LanguageProvider>
       </body>
     </html>
   );

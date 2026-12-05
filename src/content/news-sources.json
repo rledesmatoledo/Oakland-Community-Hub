@@ -1,0 +1,4 @@
+[
+  { "name": "The Oaklandside", "feed": "https://oaklandside.org/feed/", "enabled": false },
+  { "name": "Oakland Post", "feed": "https://www.postnewsgroup.com/feed/", "enabled": false }
+]
