@@ -60,6 +60,7 @@ export default async function PrivacyPage() {
             <List>
               <li>{t('privacy.services.1')}</li>
               <li>{t('privacy.services.2')}</li>
+              <li>{t('privacy.services.analytics')}</li>
               <li>{t('privacy.services.3')}</li>
               <li>{t('privacy.services.4')}</li>
               <li>{t('privacy.services.5')}</li>
