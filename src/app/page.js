@@ -21,6 +21,7 @@ import { isRateLimited } from '@/lib/rateLimit'
 import { isBlocked } from '@/lib/blocked'
 import { monthKey, monthLabel } from '@/lib/timeAgo'
 import { useNow } from '@/lib/useNow'
+import { loadNeedsReviewCount } from '@/lib/mod'
 
 const REFRESH_THROTTLE_MS = 10_000   // focus / visibility refetches
 const REFRESH_INTERVAL_MS = 60_000   // while the page is visible
@@ -67,7 +68,8 @@ export default function HomePage() {
   const [posting, setPosting] = useState(false)
   const [postError, setPostError] = useState(false)
   const [openPostId, setOpenPostId] = useState(null)   // post shown in Post detail
-  const [fromYourPosts, setFromYourPosts] = useState(false)   // open post came from /me/posts
+  const [openedFrom, setOpenedFrom] = useState(null)   // 'yourPosts' or 'mod' when the open post came from a link
+  const [modCount, setModCount] = useState(null)   // items needing review; null unless an admin
   const [commentText, setCommentText] = useState('')
   const [replyTo, setReplyTo] = useState(null)
   const [comments, setComments] = useState({})
@@ -241,7 +243,7 @@ export default function HomePage() {
       if (params.get('tab') === 'me') setActiveTab('me')
       if (linkedPost) {
         setOpenPostId(linkedPost)
-        setFromYourPosts(true)
+        setOpenedFrom(params.get('from') === 'mod' ? 'mod' : 'yourPosts')
         getComments(linkedPost)
         loadPost(linkedPost)   // it may be older than the first page
       }
@@ -251,6 +253,18 @@ export default function HomePage() {
       loadFeed()
       loadMyPostCount()
       loadEvents()
+
+      // Moderators only: everyone else gets false and sees nothing
+      supabase.rpc('is_admin').then(async ({ data }) => {
+        if (ignore || data !== true) return
+        try {
+          const count = await loadNeedsReviewCount(supabase)
+          if (!ignore) setModCount(count)
+        } catch (error) {
+          console.log(error)
+          if (!ignore) setModCount(0)
+        }
+      })
       loadNews()
 
       supabase
@@ -406,7 +420,7 @@ export default function HomePage() {
   function openPostDetail(postId) {
     leaveFeed()
     setOpenPostId(postId)
-    setFromYourPosts(false)
+    setOpenedFrom(null)
     setReplyTo(null)
     setCommentText('')
     setReplyError(false)
@@ -505,9 +519,9 @@ export default function HomePage() {
       <div className="min-h-screen">
         <PostDetail
           post={openPost}
-          backLabel={t(fromYourPosts ? 'yourPosts.title' : 'nav.feed')}
+          backLabel={t(openedFrom === 'mod' ? 'mod.title' : openedFrom === 'yourPosts' ? 'yourPosts.title' : 'nav.feed')}
           // replace, so the phone's back button doesn't reopen this screen
-          onBack={() => (fromYourPosts ? router.replace('/me/posts') : setOpenPostId(null))}
+          onBack={() => (openedFrom ? router.replace(openedFrom === 'mod' ? '/mod' : '/me/posts') : setOpenPostId(null))}
           actionProps={actionPropsFor(openPost)}
           comments={comments[openPost.id]}
           replyTo={replyTo}
@@ -600,6 +614,7 @@ export default function HomePage() {
             profile={profile}
             loading={!profileLoaded}
             postCount={myPostCount}
+            modCount={modCount}
             onLogout={handleLogout}
           />
         )}

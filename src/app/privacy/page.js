@@ -73,6 +73,10 @@ export default async function PrivacyPage() {
             <p>{t('privacy.legal.text')}</p>
           </Section>
 
+          <Section title={t('privacy.moderation.title')}>
+            <p>{t('privacy.moderation.text')}</p>
+          </Section>
+
           <Section title={t('privacy.deleting.title')}>
             <p>{rich(t('privacy.deleting.text'), { email: <Email /> })}</p>
           </Section>
