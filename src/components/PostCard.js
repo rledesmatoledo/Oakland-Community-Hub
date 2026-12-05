@@ -2,7 +2,7 @@
 import { useLanguage } from '@/i18n/LanguageProvider'
 import AuthorName from './AuthorName'
 import PostActions from './PostActions'
-import { formatDate } from '@/i18n'
+import RelativeTime from './RelativeTime'
 import { categoryDisplay } from '@/lib/categories'
 
 export function postAuthor(post, t) {
@@ -30,16 +30,14 @@ export function CategoryTag({ category }) {
 
 // One post in the feed. Tapping the text or the replies label opens Post detail.
 export default function PostCard({ post, replyCount, onOpen, actionProps }) {
-  const { lang, t } = useLanguage()
+  const { t } = useLanguage()
   return (
     <article className="bg-surface border border-line rounded-xl p-4">
 
       {/* category + date */}
       <div className="flex items-center justify-between gap-3">
         <CategoryTag category={post.category} />
-        <span className="text-sm text-muted">
-          {formatDate(lang, post.created_at)}
-        </span>
+        <RelativeTime datetime={post.created_at} className="text-sm text-muted" />
       </div>
 
       {/* post text: opens detail */}

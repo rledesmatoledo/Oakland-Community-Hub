@@ -3,7 +3,9 @@ import { isRateLimited } from '@/lib/rateLimit'
 
 // Upvote, report and delete for posts (report and delete for comments). Used by the
 // feed, Post detail and Your posts.
-export function usePostActions({ supabase, user, onPostsChanged, onPostDeleted, onCommentsChanged }) {
+// onPostChanged(id), if given, refreshes just that post after an upvote; otherwise
+// onPostsChanged() reloads the list.
+export function usePostActions({ supabase, user, onPostsChanged, onPostChanged, onPostDeleted, onCommentsChanged }) {
   // Keys look like 'post-12' or 'comment-34'
   const [reporting, setReporting] = useState(null)
   const [reportStatuses, setReportStatuses] = useState({})
@@ -18,7 +20,8 @@ export function usePostActions({ supabase, user, onPostsChanged, onPostDeleted, 
       await supabase.from('upvotes')
         .insert({ post_id: post.id, user_id: user.id })
     }
-    onPostsChanged()
+    if (onPostChanged) onPostChanged(post.id)
+    else onPostsChanged()
   }
 
   async function sendReport(kind, id, postId, reason) {
