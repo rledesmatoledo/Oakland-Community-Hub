@@ -271,7 +271,7 @@
   "privacy.title": "Privacy",
   "privacy.updated": "Last updated December 5, 2026 · Beta",
   "privacy.short.title": "The short version",
-  "privacy.short.text": "Oakland Hub is a small, independent neighborhood board for Oakland. We collect as little as we can, we don't sell your data, and we don't run ads, and we only use privacy-friendly analytics that count page visits without cookies or personal profiles.",
+  "privacy.short.text": "Oakland Hub is a small, independent neighborhood board for Oakland. We collect as little as we can, we don't sell your data, we don't run ads, and we only use privacy-friendly analytics that count page visits without cookies or personal profiles.",
   "privacy.collect.title": "What we collect",
   "privacy.collect.1": "Your email and password. Your password is stored in scrambled form, so we can't see it.",
   "privacy.collect.2": "Your username and Oakland zip code.",
