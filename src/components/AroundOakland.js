@@ -3,13 +3,15 @@ import { useLanguage } from '@/i18n/LanguageProvider'
 import { useState } from 'react'
 import Link from 'next/link'
 import TextTabs from './TextTabs'
+import ExternalLinkIcon from './ExternalLinkIcon'
 import { formatEventStart } from '@/lib/events'
 import { timeAgo } from '@/lib/timeAgo'
 
 const MAX_CARDS = 5
 const TAB_KEY = 'aroundOaklandTab'
-// Fixed card height, so switching tabs doesn't move the feed
-const CARD_CLASS = 'flex-1 min-w-0 min-h-33 flex flex-col bg-surface border border-line rounded-xl p-4'
+// Fixed card height, so switching tabs doesn't move the feed. Darker when pressed;
+// Tailwind only applies hover on devices that can hover.
+const CARD_CLASS = 'relative flex-1 min-w-0 min-h-33 flex flex-col bg-surface border border-line rounded-xl p-4 hover:bg-canvas active:bg-line-soft'
 
 function savedTab() {
   try {
@@ -34,12 +36,19 @@ function EventCard({ event }) {
 function NewsCard({ headline, now }) {
   const { lang, t } = useLanguage()
   return (
-    <a href={headline.url} target="_blank" rel="noopener noreferrer" className={CARD_CLASS}>
-      <span className="text-sm text-muted">
+    <a
+      href={headline.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={t('news.linkLabel', { title: headline.title, outlet: headline.source })}
+      className={CARD_CLASS}
+    >
+      <ExternalLinkIcon className="absolute top-4 right-4 text-muted" />
+      <span className="text-sm text-muted pr-6 truncate">
         {headline.source} · {timeAgo(headline.publishedAt, now, lang, t)}
       </span>
       <span className="text-base font-semibold text-ink mt-1 line-clamp-2">{headline.title}</span>
-      <span className="sr-only">{t('common.newTab')}</span>
+      <span className="text-sm font-medium text-brand mt-auto pt-2">{t('news.readOn', { outlet: headline.source })}</span>
     </a>
   )
 }

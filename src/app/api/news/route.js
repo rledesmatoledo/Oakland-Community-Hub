@@ -71,7 +71,15 @@ export async function GET() {
   const enabled = sources.filter(s => s.enabled)
   const results = await Promise.allSettled(enabled.map(async s => parseFeed(await fetchFeed(s.feed), s.name)))
 
+  // Newest first, so the first copy kept is the newest. A story can appear twice
+  // with different links, so the same outlet + headline also counts as a repeat.
   const seen = new Set()
+  const isNew = h => {
+    const keys = [h.url, `${h.source}\n${h.title.trim().toLowerCase()}`]
+    if (keys.some(k => seen.has(k))) return false
+    keys.forEach(k => seen.add(k))
+    return true
+  }
   const headlines = results
     .flatMap((r, i) => {
       if (r.status === 'fulfilled') return r.value
@@ -79,7 +87,7 @@ export async function GET() {
       return []
     })
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .filter(h => !seen.has(h.url) && seen.add(h.url))
+    .filter(isNew)
     .slice(0, MAX_HEADLINES)
     .map(h => ({ ...h, id: h.url }))
 

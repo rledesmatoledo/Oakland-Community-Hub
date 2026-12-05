@@ -53,7 +53,7 @@ const TABS = [
 export default function BottomNav({ activeTab, onTabChange }) {
   const { t } = useLanguage()
   return (
-    <nav className="fixed bottom-0 w-full bg-surface border-t border-line flex pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed bottom-0 inset-x-0 mx-auto max-w-[480px] bg-surface border-t border-line flex pb-[env(safe-area-inset-bottom)]">
       {TABS.map(tab => (
         <button
           key={tab.key}
