@@ -12,6 +12,7 @@ import ComposeView from '@/components/ComposeView'
 import InstallPrompt from '@/components/InstallPrompt'
 import PostCard from '@/components/PostCard'
 import PostDetail from '@/components/PostDetail'
+import PrivacyNotice from '@/components/PrivacyNotice'
 import SafetyTab from '@/components/SafetyTab'
 import MeTab from '@/components/MeTab'
 import { FEED_FILTERS } from '@/lib/categories'
@@ -539,6 +540,7 @@ export default function HomePage() {
             {refreshing && (
               <p role="status" className="text-sm text-muted text-center pb-3">{t('feed.refreshing')}</p>
             )}
+            {user && <PrivacyNotice />}
             {user && <InstallPrompt />}
             <AroundOakland events={events} news={news} />
             <FeedFilters activeFilter={feedFilter} onFilterChange={changeFilter} />

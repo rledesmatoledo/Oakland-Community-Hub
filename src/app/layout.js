@@ -1,5 +1,6 @@
 import { Schibsted_Grotesk, Public_Sans } from "next/font/google";
 import InstallListener from "@/components/InstallListener";
+import PrivateAnalytics from "@/components/PrivateAnalytics";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { getLang, getT } from "@/i18n/server";
 import "./globals.css";
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }) {
           {/* Phone-width column, centered on wider screens; the canvas shows on both sides */}
           <div className="max-w-[480px] mx-auto min-h-screen">{children}</div>
         </LanguageProvider>
+        <PrivateAnalytics />
       </body>
     </html>
   );

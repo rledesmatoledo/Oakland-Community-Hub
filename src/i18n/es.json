@@ -269,9 +269,9 @@
   "username.error": "No se pudo revisar ese nombre. Inténtalo de nuevo.",
   "username.signupFailed": "Ese nombre de usuario no está disponible. Prueba con otro.",
   "privacy.title": "Privacidad",
-  "privacy.updated": "Última actualización: diciembre de 2026 · Beta",
+  "privacy.updated": "Última actualización: 5 de diciembre de 2026 · Beta",
   "privacy.short.title": "En resumen",
-  "privacy.short.text": "Oakland Hub es un tablero vecinal pequeño e independiente para Oakland. Recopilamos lo menos posible, no vendemos tus datos y no usamos anuncios ni rastreo.",
+  "privacy.short.text": "Oakland Hub es un tablero vecinal pequeño e independiente para Oakland. Recopilamos lo menos posible, no vendemos tus datos y no usamos anuncios, y solo usamos analíticas respetuosas con la privacidad que cuentan las visitas a las páginas sin cookies ni perfiles personales.",
   "privacy.collect.title": "Qué recopilamos",
   "privacy.collect.1": "Tu correo y tu contraseña. Guardamos tu contraseña de forma que ni nosotros podemos verla.",
   "privacy.collect.2": "Tu nombre de usuario y tu código postal de Oakland.",
@@ -288,6 +288,7 @@
   "privacy.services.4": "Resend envía los correos de la cuenta, como confirmaciones y cambios de contraseña.",
   "privacy.services.5": "Ticketmaster y el calendario de reuniones de la Ciudad de Oakland nos dan la lista de eventos. No les enviamos tu información; al tocar un evento se abre su sitio.",
   "privacy.services.6": "Medios de noticias locales nos dan los titulares. Al tocar uno se abre su sitio; no les enviamos tu información.",
+  "privacy.services.analytics": "Vercel Web Analytics cuenta las visitas a las páginas de forma anónima, sin cookies.",
   "privacy.services.text": "Estos servicios pueden registrar datos técnicos básicos, como direcciones IP, para que todo funcione de forma segura.",
   "privacy.legal.title": "Solicitudes legales",
   "privacy.legal.text": "Fuera de los servicios mencionados arriba, no compartimos tu información con nadie, a menos que la ley lo exija. Como recopilamos tan poco, es poco lo que podríamos compartir.",
@@ -298,5 +299,8 @@
   "privacy.changes.title": "Cambios a esta página",
   "privacy.changes.text": "Si cambiamos cómo Oakland Hub maneja tu información, actualizaremos esta página y la fecha de \"Última actualización\". Si el cambio es grande, también pondremos un aviso en la app.",
   "privacy.contact.title": "Contacto",
-  "privacy.contact.text": "¿Preguntas? Escribe a {email}."
+  "privacy.contact.text": "¿Preguntas? Escribe a {email}.",
+  "privacyNotice.text": "Actualizamos nuestra página de Privacidad: ahora contamos las visitas a las páginas de forma anónima, sin cookies. {link}",
+  "privacyNotice.link": "Léela",
+  "privacyNotice.dismiss": "Cerrar"
 }
