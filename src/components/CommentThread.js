@@ -4,7 +4,7 @@ import AuthorName from './AuthorName'
 import HiddenNote from './HiddenNote'
 import MoreMenu from './MoreMenu'
 import ReportPicker from './ReportPicker'
-import { formatDate } from '@/i18n'
+import RelativeTime from './RelativeTime'
 import { topLevelId } from '@/lib/comments'
 
 const REPLIES_SHOWN = 2   // per comment, before "View more"
@@ -14,15 +14,13 @@ export function commentAuthor(comment, t) {
 }
 
 function CommentRow({ comment, hasReplies, postId, deleteProps, reportPropsFor, canReply, replyTo, onReplyTo }) {
-  const { lang, t } = useLanguage()
+  const { t } = useLanguage()
   const report = reportPropsFor('comment', comment.id, postId)
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-semibold text-ink"><AuthorName item={comment} name={commentAuthor(comment, t)} /></span>
-        <span className="text-sm text-muted flex-shrink-0">
-          {formatDate(lang, comment.created_at)}
-        </span>
+        <RelativeTime datetime={comment.created_at} className="text-sm text-muted flex-shrink-0" />
       </div>
       <p className="text-base text-ink mt-1">{comment.content}</p>
       {comment.is_hidden && <HiddenNote />}

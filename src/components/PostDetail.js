@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import AuthorName from './AuthorName'
 import PostActions from './PostActions'
 import CommentThread, { commentAuthor } from './CommentThread'
-import { formatDate } from '@/i18n'
+import RelativeTime from './RelativeTime'
 import { topLevelId } from '@/lib/comments'
 import ReplyBar from './ReplyBar'
 import { CategoryTag, postAuthor } from './PostCard'
@@ -28,7 +28,7 @@ export default function PostDetail({
   deleteProps,
   reportPropsFor,
 }) {
-  const { lang, t } = useLanguage()
+  const { t } = useLanguage()
   const inputRef = useRef(null)
   const [expanded, setExpanded] = useState(() => new Set())   // comments showing all replies
   const replyingTo = replyTo && comments?.find(c => c.id === replyTo && !c.is_hidden)
@@ -58,9 +58,7 @@ export default function PostDetail({
       <article className="mt-2 pb-2 border-b border-line">
         <div className="flex items-center justify-between gap-3">
           <CategoryTag category={post.category} />
-          <span className="text-sm text-muted">
-            {formatDate(lang, post.created_at)}
-          </span>
+          <RelativeTime datetime={post.created_at} className="text-sm text-muted" />
         </div>
         <p className="font-display font-bold text-2xl leading-snug tracking-[-0.01em] text-ink mt-3">
           {post.content}

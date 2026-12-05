@@ -22,10 +22,3 @@ export function translate(lang, key, params = {}) {
   return text.replace(/\{(\w+)\}/g, (match, name) => params[name] ?? match)
 }
 
-// Same as "12/3/2026" in English. Spanish spells the month out, because day and
-// month order would be ambiguous.
-export function formatDate(lang, date) {
-  return lang === 'es'
-    ? new Date(date).toLocaleDateString('es-US', { day: 'numeric', month: 'short', year: 'numeric' })
-    : new Date(date).toLocaleDateString('en-US')
-}
