@@ -51,7 +51,8 @@ export default function ResetPage() {
         setError(authErrorKey(error))
       } else {
         setMessage('auth.updated')
-        await supabase.auth.signOut()
+        // A new password ends every session, on all devices
+        await supabase.auth.signOut({ scope: 'global' })
         setTimeout(() => router.push('/login'), 1500)
       }
     } catch (err) {
