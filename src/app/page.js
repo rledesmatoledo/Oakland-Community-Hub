@@ -23,6 +23,7 @@ import { monthKey, monthLabel } from '@/lib/timeAgo'
 import { useNow } from '@/lib/useNow'
 import { loadNeedsReviewCount } from '@/lib/mod'
 import Landing from '@/components/Landing'
+import OakLogo from '@/components/OakLogo'
 
 const REFRESH_THROTTLE_MS = 10_000   // focus / visibility refetches
 const REFRESH_INTERVAL_MS = 60_000   // while the page is visible
@@ -499,6 +500,15 @@ export default function HomePage() {
   const currentMonth = monthKey(now)
 
   if (signedOut) return <Landing />
+
+  // Sign-in check still running: the oak on the canvas, nothing else
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <OakLogo size={56} />
+      </div>
+    )
+  }
 
   if (fullView === 'compose') {
     return (
