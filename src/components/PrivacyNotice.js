@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { rich } from '@/i18n/rich'
 
 // Shown once, until dismissed. A new notice gets a new key.
-const STORAGE_KEY = 'privacyNotice-2026-12-05'
+const STORAGE_KEY = 'privacyNotice-2026-12-05-moderation'
 
 function wasDismissed() {
   try {
