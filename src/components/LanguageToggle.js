@@ -2,8 +2,8 @@
 import { LANGUAGES } from '@/i18n'
 import { useLanguage } from '@/i18n/LanguageProvider'
 
-// "English / Español"
-export default function LanguageToggle() {
+// "English / Español", or "EN / ES" when compact
+export default function LanguageToggle({ compact = false }) {
   const { lang, setLang, t } = useLanguage()
   return (
     <div role="group" aria-label={t('common.language')} className="flex items-center flex-shrink-0">
@@ -13,11 +13,12 @@ export default function LanguageToggle() {
           <button
             type="button"
             lang={code}
+            aria-label={compact ? label : undefined}
             aria-pressed={lang === code}
             onClick={() => lang !== code && setLang(code)}
             className={`min-h-11 px-2 text-base ${lang === code ? 'text-brand font-semibold' : 'text-muted'}`}
           >
-            {label}
+            {compact ? code.toUpperCase() : label}
           </button>
         </span>
       ))}

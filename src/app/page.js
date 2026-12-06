@@ -22,6 +22,8 @@ import { isBlocked } from '@/lib/blocked'
 import { monthKey, monthLabel } from '@/lib/timeAgo'
 import { useNow } from '@/lib/useNow'
 import { loadNeedsReviewCount } from '@/lib/mod'
+import Landing from '@/components/Landing'
+import OakLogo from '@/components/OakLogo'
 
 const REFRESH_THROTTLE_MS = 10_000   // focus / visibility refetches
 const REFRESH_INTERVAL_MS = 60_000   // while the page is visible
@@ -51,6 +53,7 @@ export default function HomePage() {
   const now = useNow()
   const [activeTab, setActiveTab] = useState('feed')
   const [user, setUser] = useState(null)
+  const [signedOut, setSignedOut] = useState(false)   // show the landing page
   const router = useRouter()
   const supabase = createClient()
   // Loaded pages for the current filter; hasMore when there are older posts to load
@@ -232,7 +235,7 @@ export default function HomePage() {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (ignore) return
       if (!user) {
-        router.push('/login')
+        setSignedOut(true)
         return
       }
       setUser(user)
@@ -284,7 +287,7 @@ export default function HomePage() {
       ignore = true
       ignoreLoads.current = true
     }
-  }, [supabase, router, loadFeed, loadMyPostCount, loadPost, loadEvents, loadNews, getComments])
+  }, [supabase, loadFeed, loadMyPostCount, loadPost, loadEvents, loadNews, getComments])
 
   // Reload after one of our own changes
   useEffect(() => {
@@ -495,6 +498,17 @@ export default function HomePage() {
 
   const activeFilter = FEED_FILTERS.find(f => f.key === feedFilter)
   const currentMonth = monthKey(now)
+
+  if (signedOut) return <Landing />
+
+  // Sign-in check still running: the oak on the canvas, nothing else
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <OakLogo size={56} />
+      </div>
+    )
+  }
 
   if (fullView === 'compose') {
     return (
