@@ -487,3 +487,334 @@ create trigger profiles_username_rules before insert or update of username on pu
   for each row execute function public.enforce_username();
 
 commit;
+
+-- 13. Moderator page (2026-12-05): admins, mod log, review queue, users list
+-- NOT RUN YET. Run this whole section once, as one script (it's one transaction).
+-- Admin functions are security definer and check public.admins first. They never return
+-- reporters, user_ids of content authors, or emails, except the two logged "reveal" calls.
+begin;
+
+-- 13a. Who can moderate. No policies and no grants: only the functions below read it.
+create table public.admins (
+  user_id uuid primary key references auth.users on delete cascade,
+  role text not null default 'owner' check (role in ('owner', 'moderator')),
+  created_at timestamptz default now()
+);
+alter table public.admins enable row level security;
+revoke all on public.admins from anon, authenticated;
+
+-- 13b. Every moderator action, written by the functions below.
+create table public.mod_log (
+  id uuid primary key default gen_random_uuid(),
+  admin_id uuid references auth.users on delete set null,
+  action text not null,
+  target_type text check (target_type in ('post', 'comment', 'user')),
+  target_id uuid,
+  created_at timestamptz default now()
+);
+alter table public.mod_log enable row level security;
+revoke all on public.mod_log from anon, authenticated;
+
+-- 13c. Review state. A report with resolved_at set no longer counts toward auto-hide.
+alter table public.reports  add column resolved_at timestamptz;
+alter table public.posts    add column mod_hidden boolean not null default false;
+alter table public.comments add column mod_hidden boolean not null default false;
+
+-- 13d. Views: same columns in the same order as section 10. Hidden now means 3 or more
+-- UNRESOLVED reports, or hidden by a moderator. Authors still see their own hidden
+-- content, with is_hidden = true. Owner rights on purpose (NOT security_invoker), see section 1.
+create or replace view public.feed_posts as
+   select
+     p.id, p.content, p.category, p.created_at, p.is_anonymous,
+     case when p.is_anonymous then null else pr.username end as author_name,
+     pr.zip_code,
+     (select count(*) from public.upvotes u where u.post_id = p.id) as upvote_count,
+     exists (select 1 from public.upvotes u
+             where u.post_id = p.id and u.user_id = auth.uid()) as i_upvoted,
+     (p.user_id = auth.uid()) as is_mine,
+     (select count(*) from public.comments c
+      where c.post_id = p.id
+        and (c.user_id = auth.uid()
+             or (not c.mod_hidden
+                 and (select count(*) from public.reports r
+                      where r.comment_id = c.id and r.resolved_at is null) < 3))
+     ) as comment_count,
+     h.is_hidden
+   from public.posts p
+   join public.profiles pr on pr.id = p.user_id
+   cross join lateral (
+     select p.mod_hidden or count(*) >= 3 as is_hidden
+     from public.reports r
+     where r.post_id = p.id and r.comment_id is null and r.resolved_at is null
+   ) h
+   where not h.is_hidden or p.user_id = auth.uid();
+
+create or replace view public.feed_comments as
+   select
+     c.id, c.post_id, c.parent_id, c.content, c.created_at, c.is_anonymous,
+     case when c.is_anonymous then null else pr.username end as author_name,
+     (c.user_id = auth.uid()) as is_mine,
+     h.is_hidden
+   from public.comments c
+   join public.profiles pr on pr.id = c.user_id
+   cross join lateral (
+     select c.mod_hidden or count(*) >= 3 as is_hidden
+     from public.reports r
+     where r.comment_id = c.id and r.resolved_at is null
+   ) h
+   where not h.is_hidden or c.user_id = auth.uid();
+
+revoke all on public.feed_posts, public.feed_comments from anon;
+grant select on public.feed_posts, public.feed_comments to authenticated;
+
+-- 13e. Is the caller an admin? Never raises; false for everyone else.
+create function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins a where a.user_id = auth.uid());
+$$;
+
+-- 13f. Review queue: posts and comments with unresolved reports, or hidden by a moderator.
+-- reasons is {"spam": 2, "other": 1}. author_name is null when anonymous; zip_code is
+-- shown for posts (as in the feed) and for comments only when not anonymous.
+create function public.mod_queue()
+returns table (
+  item_type text, id uuid, post_id uuid, content text, category text, zip_code text,
+  created_at timestamptz, is_anonymous boolean, author_name text,
+  report_count bigint, reasons jsonb, auto_hidden boolean, mod_hidden boolean
+)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  return query
+  with by_reason as (
+    select case when r.comment_id is null then 'post' else 'comment' end as t_type,
+           coalesce(r.comment_id, r.post_id) as t_id,
+           coalesce(r.reason, 'other') as reason,
+           count(*) as n
+    from reports r
+    where r.resolved_at is null
+    group by 1, 2, 3
+  ), totals as (
+    select b.t_type, b.t_id, sum(b.n)::bigint as n, jsonb_object_agg(b.reason, b.n) as reasons
+    from by_reason b
+    group by 1, 2
+  )
+  select 'post'::text, p.id, p.id, p.content, p.category, pr.zip_code, p.created_at,
+         coalesce(p.is_anonymous, false),
+         case when p.is_anonymous then null else pr.username end,
+         coalesce(t.n, 0::bigint), coalesce(t.reasons, '{}'::jsonb), coalesce(t.n, 0) >= 3, p.mod_hidden
+  from posts p
+  join profiles pr on pr.id = p.user_id
+  left join totals t on t.t_type = 'post' and t.t_id = p.id
+  where t.t_id is not null or p.mod_hidden
+  union all
+  select 'comment'::text, c.id, c.post_id, c.content, null::text,
+         case when c.is_anonymous then null else pr.zip_code end, c.created_at,
+         coalesce(c.is_anonymous, false),
+         case when c.is_anonymous then null else pr.username end,
+         coalesce(t.n, 0::bigint), coalesce(t.reasons, '{}'::jsonb), coalesce(t.n, 0) >= 3, c.mod_hidden
+  from comments c
+  join profiles pr on pr.id = c.user_id
+  left join totals t on t.t_type = 'comment' and t.t_id = c.id
+  where t.t_id is not null or c.mod_hidden
+  order by 10 desc, 7 desc;
+end $$;
+
+-- 13g. Reports made in the last 7 days (resolved or not), for the stat tile.
+create function public.mod_stats()
+returns table (reports_this_week bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  return query
+  select count(*)::bigint from reports r where r.created_at >= now() - interval '7 days';
+end $$;
+
+-- 13h. Keep: resolve its reports and show it again.
+create function public.mod_keep(target_type text, target_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  if mod_keep.target_type = 'post' then
+    update posts p set mod_hidden = false where p.id = mod_keep.target_id;
+    if not found then raise exception 'NOT_FOUND'; end if;
+    update reports r set resolved_at = now()
+    where r.post_id = mod_keep.target_id and r.comment_id is null and r.resolved_at is null;
+  elsif mod_keep.target_type = 'comment' then
+    update comments c set mod_hidden = false where c.id = mod_keep.target_id;
+    if not found then raise exception 'NOT_FOUND'; end if;
+    update reports r set resolved_at = now()
+    where r.comment_id = mod_keep.target_id and r.resolved_at is null;
+  else
+    raise exception 'BAD_TARGET';
+  end if;
+  insert into mod_log (admin_id, action, target_type, target_id)
+  values (auth.uid(), 'keep', mod_keep.target_type, mod_keep.target_id);
+end $$;
+
+-- 13i. Hide: hidden by a moderator (until kept), and its reports resolved.
+create function public.mod_hide(target_type text, target_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  if mod_hide.target_type = 'post' then
+    update posts p set mod_hidden = true where p.id = mod_hide.target_id;
+    if not found then raise exception 'NOT_FOUND'; end if;
+    update reports r set resolved_at = now()
+    where r.post_id = mod_hide.target_id and r.comment_id is null and r.resolved_at is null;
+  elsif mod_hide.target_type = 'comment' then
+    update comments c set mod_hidden = true where c.id = mod_hide.target_id;
+    if not found then raise exception 'NOT_FOUND'; end if;
+    update reports r set resolved_at = now()
+    where r.comment_id = mod_hide.target_id and r.resolved_at is null;
+  else
+    raise exception 'BAD_TARGET';
+  end if;
+  insert into mod_log (admin_id, action, target_type, target_id)
+  values (auth.uid(), 'hide', mod_hide.target_type, mod_hide.target_id);
+end $$;
+
+-- 13j. Delete: logged first, then deleted (its comments, replies and reports cascade).
+-- If nothing was deleted, the whole call is rolled back, log row included.
+create function public.mod_delete(target_type text, target_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  if mod_delete.target_type not in ('post', 'comment') then
+    raise exception 'BAD_TARGET';
+  end if;
+  insert into mod_log (admin_id, action, target_type, target_id)
+  values (auth.uid(), 'delete', mod_delete.target_type, mod_delete.target_id);
+  if mod_delete.target_type = 'post' then
+    delete from posts p where p.id = mod_delete.target_id;
+  else
+    delete from comments c where c.id = mod_delete.target_id;
+  end if;
+  if not found then raise exception 'NOT_FOUND'; end if;
+end $$;
+
+-- 13k. Who wrote this? Logged before the username is returned.
+create function public.mod_reveal_author(target_type text, target_id uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  name text;
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  if mod_reveal_author.target_type = 'post' then
+    select pr.username into name
+    from posts p join profiles pr on pr.id = p.user_id
+    where p.id = mod_reveal_author.target_id;
+  elsif mod_reveal_author.target_type = 'comment' then
+    select pr.username into name
+    from comments c join profiles pr on pr.id = c.user_id
+    where c.id = mod_reveal_author.target_id;
+  else
+    raise exception 'BAD_TARGET';
+  end if;
+  if name is null then raise exception 'NOT_FOUND'; end if;
+  insert into mod_log (admin_id, action, target_type, target_id)
+  values (auth.uid(), 'reveal_author', mod_reveal_author.target_type, mod_reveal_author.target_id);
+  return name;
+end $$;
+
+-- 13l. Users list, newest first. Counts only public (non-anonymous) posts, and reports on
+-- public posts and comments, so nothing here ties anonymous content to anyone.
+-- profiles.created_at is still timestamp (UTC, section 2 didn't change it), so it's converted.
+create function public.mod_users()
+returns table (
+  user_id uuid, username text, zip_code text, joined timestamptz,
+  public_post_count bigint, public_reports_count bigint, is_admin boolean
+)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  return query
+  select pr.id, pr.username, pr.zip_code, pr.created_at at time zone 'UTC',
+         (select count(*) from posts p where p.user_id = pr.id and p.is_anonymous = false),
+         (select count(*) from reports r join posts p on p.id = r.post_id
+          where r.comment_id is null and p.user_id = pr.id and p.is_anonymous = false)
+         + (select count(*) from reports r join comments c on c.id = r.comment_id
+            where c.user_id = pr.id and c.is_anonymous = false),
+         exists (select 1 from admins a where a.user_id = pr.id)
+  from profiles pr
+  order by pr.created_at desc;
+end $$;
+
+-- 13m. One user: profile and their public posts, newest first. Nothing anonymous.
+create function public.mod_user_detail(user_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  result jsonb;
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  select jsonb_build_object(
+           'username', pr.username,
+           'zip_code', pr.zip_code,
+           'joined', pr.created_at at time zone 'UTC',
+           'posts', coalesce((
+             select jsonb_agg(jsonb_build_object('id', p.id, 'content', p.content, 'created_at', p.created_at)
+                              order by p.created_at desc)
+             from posts p
+             where p.user_id = pr.id and p.is_anonymous = false
+           ), '[]'::jsonb))
+    into result
+  from profiles pr
+  where pr.id = mod_user_detail.user_id;
+  if result is null then raise exception 'NOT_FOUND'; end if;
+  return result;
+end $$;
+
+-- 13n. An account's email. Logged before it's returned.
+create function public.mod_reveal_email(user_id uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  found_email text;
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  select u.email into found_email from auth.users u where u.id = mod_reveal_email.user_id;
+  if found_email is null then raise exception 'NOT_FOUND'; end if;
+  insert into mod_log (admin_id, action, target_type, target_id)
+  values (auth.uid(), 'reveal_email', 'user', mod_reveal_email.user_id);
+  return found_email;
+end $$;
+
+-- 13o. Signed-in users may call these (each checks admins itself); nobody else.
+-- Supabase grants new functions to anon directly, so anon is revoked by name.
+revoke execute on function
+  public.is_admin(), public.mod_queue(), public.mod_stats(),
+  public.mod_keep(text, uuid), public.mod_hide(text, uuid), public.mod_delete(text, uuid),
+  public.mod_reveal_author(text, uuid), public.mod_users(), public.mod_user_detail(uuid),
+  public.mod_reveal_email(uuid)
+  from public, anon;
+grant execute on function
+  public.is_admin(), public.mod_queue(), public.mod_stats(),
+  public.mod_keep(text, uuid), public.mod_hide(text, uuid), public.mod_delete(text, uuid),
+  public.mod_reveal_author(text, uuid), public.mod_users(), public.mod_user_detail(uuid),
+  public.mod_reveal_email(uuid)
+  to authenticated;
+
+commit;
+
+-- 13p. Make yourself the owner: run once, separately, with your sign-in email.
+-- insert into public.admins (user_id) select id from auth.users where email = '<your-email>';

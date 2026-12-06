@@ -19,7 +19,8 @@ function Section({ title, children }) {
   )
 }
 
-export default function MeTab({ profile, loading, postCount, onLogout }) {
+// modCount: items needing review, only set for admins (null hides the row)
+export default function MeTab({ profile, loading, postCount, modCount, onLogout }) {
   const { t } = useLanguage()
   return (
     <div>
@@ -45,6 +46,29 @@ export default function MeTab({ profile, loading, postCount, onLogout }) {
           <span aria-hidden="true">›</span>
         </span>
       </Link>
+
+      {modCount != null && (
+        <Link
+          href="/mod"
+          className="flex items-center justify-between gap-4 min-h-11 py-3 border-b border-line text-base text-brand font-medium"
+        >
+          <span className="flex items-center gap-2">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
+            </svg>
+            {t('mod.title')}
+          </span>
+          <span className="flex items-center gap-3">
+            {modCount > 0 && (
+              <span className="min-w-6 h-6 px-1.5 rounded-full bg-danger text-white text-sm font-semibold flex items-center justify-center">
+                {modCount}
+                <span className="sr-only"> {t('mod.statReview')}</span>
+              </span>
+            )}
+            <span aria-hidden="true">›</span>
+          </span>
+        </Link>
+      )}
 
       <Section title={t('me.alerts')}>
         <ul className="divide-y divide-line">

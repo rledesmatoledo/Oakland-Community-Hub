@@ -56,6 +56,9 @@ export default async function PrivacyPage() {
             <p>{t('privacy.safety.text')}</p>
           </Section>
 
+          {/* Only services active right now. When a news outlet (src/content/news-sources.json)
+              or Ticketmaster (TICKETMASTER_API_KEY) is turned on, add a line for it here,
+              in en.json and es.json, and update "Last updated". */}
           <Section title={t('privacy.services.title')}>
             <List>
               <li>{t('privacy.services.1')}</li>
@@ -64,13 +67,16 @@ export default async function PrivacyPage() {
               <li>{t('privacy.services.3')}</li>
               <li>{t('privacy.services.4')}</li>
               <li>{t('privacy.services.5')}</li>
-              <li>{t('privacy.services.6')}</li>
             </List>
             <p>{t('privacy.services.text')}</p>
           </Section>
 
           <Section title={t('privacy.legal.title')}>
             <p>{t('privacy.legal.text')}</p>
+          </Section>
+
+          <Section title={t('privacy.moderation.title')}>
+            <p>{t('privacy.moderation.text')}</p>
           </Section>
 
           <Section title={t('privacy.deleting.title')}>
