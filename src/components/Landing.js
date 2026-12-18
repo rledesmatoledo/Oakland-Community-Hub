@@ -36,6 +36,9 @@ export default function Landing() {
             link: <Link href="/login" className={`${linkClass} inline-flex items-center min-h-11`}>{t('landing.signIn')}</Link>,
           })}
         </p>
+        <Link href="/rights-card" className="text-sm font-medium text-danger underline underline-offset-2 inline-flex items-center min-h-11">
+          {t('landing.rightsCard')}
+        </Link>
 
         <p className="text-sm text-muted mt-6">
           {t('landing.trust')}{' · '}

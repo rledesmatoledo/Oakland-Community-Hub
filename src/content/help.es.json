@@ -20,6 +20,37 @@
       }
     ]
   },
+  "immigrant": {
+    "heading": "Apoyo para inmigrantes",
+    "card": {
+      "number": "(510) 241-4011",
+      "label": "Reporta actividad de ICE o una detención · ACILEP",
+      "tel": "+15102414011",
+      "link": {
+        "label": "Ver horario",
+        "url": "https://www.acilep.org"
+      }
+    },
+    "rows": [
+      {
+        "title": "Mostrar mi tarjeta de derechos",
+        "description": "Pantalla completa · inglés y español · funciona sin internet",
+        "url": "/rights-card?from=help",
+        "highlight": true
+      },
+      {
+        "title": "Ayuda legal gratis",
+        "description": "Centro Legal de la Raza · Se habla español",
+        "url": "tel:+15104371554"
+      },
+      {
+        "title": "Recursos para inmigrantes de la Ciudad de Oakland",
+        "description": "Guías, ayuda legal, cómo evitar fraudes",
+        "url": "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership/Office-of-the-Mayor/Immigrant-Rights-and-Resources"
+      }
+    ],
+    "note": "Oakland Hub nunca pregunta por tu estatus migratorio. Estas son organizaciones independientes."
+  },
   "everyday": {
     "heading": "Apoyo para el día a día",
     "rows": [

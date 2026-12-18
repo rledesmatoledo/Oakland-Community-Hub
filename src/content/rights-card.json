@@ -1,0 +1,63 @@
+{
+  "back": [
+    "I do not wish to speak with you, answer your questions, or sign or hand you any documents based on my 5th Amendment rights under the United States Constitution.",
+    "I do not give you permission to enter my home based on my 4th Amendment rights under the United States Constitution unless you have a warrant to enter, signed by a judge or magistrate with my name on it that you slide under the door.",
+    "I do not give you permission to search any of my belongings based on my 4th Amendment rights.",
+    "I choose to exercise my constitutional rights.",
+    "*These cards are available to citizens and noncitizens alike.*"
+  ],
+  "en": {
+    "front": [
+      "You have constitutional rights:",
+      "• **DO NOT OPEN THE DOOR** if an immigration agent is knocking on the door.",
+      "• **DO NOT ANSWER ANY QUESTIONS** from an immigration agent if they try to talk to you. You have the right to remain silent.",
+      "• **DO NOT SIGN ANYTHING** without first speaking to a lawyer. You have the right to speak with a lawyer.",
+      "• If you are outside of your home, ask the agent if you are free to leave and if they say yes, leave calmly.",
+      "• **GIVE THIS CARD TO THE AGENT.** If you are inside of your home, show the card through the window or slide it under the door."
+    ],
+    "hotlineLabel": "ACILEP Hotline:",
+    "close": "Close",
+    "languageGroup": "Card language",
+    "sideGroup": "Card side",
+    "sideAgent": "Show agent",
+    "sideRights": "My rights",
+    "agentLabel": "Hold this up to the window or slide it under the door",
+    "creditPrefix": "Card text from ACILEP · ",
+    "disclaimer": "Not legal advice. Call the hotline for help.",
+    "save": "Save to Photos",
+    "saving": "Saving…",
+    "saveError": "Couldn't save the image. Try a screenshot instead.",
+    "imageAgentLabel": "SHOW THIS TO THE AGENT",
+    "imageRightsLabel": "YOUR RIGHTS",
+    "reportIce": "Report ICE",
+    "legalHelp": "Free legal help",
+    "newTab": "(opens in a new tab)"
+  },
+  "es": {
+    "front": [
+      "Usted tiene derechos constitucionales:",
+      "• **NO ABRA LA PUERTA** si un agente de inmigración está tocando la puerta.",
+      "• **NO CONTESTE NINGUNA PREGUNTA** de un agente de inmigración si el trata de hablar con usted. Usted tiene el derecho de mantenerse callado.",
+      "• **NO FIRME NADA** sin antes hablar con un abogado. Usted tiene el derecho de hablar con un abogado.",
+      "• Si usted está afuera de su casa, pregunte al agente si es libre para irse y si dice que sí, váyase con tranquilidad.",
+      "• **ENTREGUE ESTA TARJETA AL AGENTE.** Si usted está dentro de su casa, muestre la tarjeta por la ventana o pásela debajo de la puerta."
+    ],
+    "hotlineLabel": "ACILEP Hotline:",
+    "close": "Cerrar",
+    "languageGroup": "Idioma de la tarjeta",
+    "sideGroup": "Lado de la tarjeta",
+    "sideAgent": "Mostrar al agente",
+    "sideRights": "Mis derechos",
+    "agentLabel": "Muestra esto por la ventana o pásalo debajo de la puerta",
+    "creditPrefix": "Texto de la tarjeta de ACILEP · ",
+    "disclaimer": "No es asesoría legal. Llama a la línea de ayuda.",
+    "save": "Guardar en Fotos",
+    "saving": "Guardando…",
+    "saveError": "No se pudo guardar la imagen. Intenta con una captura de pantalla.",
+    "imageAgentLabel": "MUESTRE ESTO AL AGENTE",
+    "imageRightsLabel": "SUS DERECHOS",
+    "reportIce": "Reportar actividad de ICE",
+    "legalHelp": "Ayuda legal gratis",
+    "newTab": "(se abre en una pestaña nueva)"
+  }
+}

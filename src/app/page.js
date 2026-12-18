@@ -242,10 +242,12 @@ export default function HomePage() {
       }
       setUser(user)
 
-      // Coming back from Your posts: /?tab=me, or /?post=<id> to open one
+      // Coming back from Your posts: /?tab=me, or /?post=<id> to open one.
+      // Closing the rights card opened from Help: /?tab=help
       const params = new URLSearchParams(window.location.search)
       const linkedPost = params.get('post')
       if (params.get('tab') === 'me') setActiveTab('me')
+      if (params.get('tab') === 'help') setActiveTab('help')
       if (linkedPost) {
         setOpenPostId(linkedPost)
         setOpenedFrom(params.get('from') === 'mod' ? 'mod' : 'yourPosts')

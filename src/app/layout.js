@@ -1,6 +1,7 @@
 import { Schibsted_Grotesk, Public_Sans } from "next/font/google";
 import InstallListener from "@/components/InstallListener";
 import PrivateAnalytics from "@/components/PrivateAnalytics";
+import ServiceWorker from "@/components/ServiceWorker";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { getLang, getT } from "@/i18n/server";
 import "./globals.css";
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }) {
     <html lang={lang} className={`${displayFont.variable} ${bodyFont.variable}`}>
       <body>
         <InstallListener />
+        <ServiceWorker />
         <LanguageProvider initialLang={lang}>
           {/* Phone-width column, centered on wider screens; the canvas shows on both sides */}
           <div className="max-w-[480px] mx-auto min-h-screen">{children}</div>
