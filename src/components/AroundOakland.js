@@ -33,6 +33,20 @@ function EventCard({ event }) {
   )
 }
 
+const SKELETON_CARDS = 3
+
+// Muted placeholder while events load for the first time
+function SkeletonCard() {
+  return (
+    <div className="flex-1 min-w-0 min-h-33 flex flex-col bg-surface border border-line rounded-xl p-4">
+      <span className="h-4 w-24 rounded bg-line-soft" />
+      <span className="h-5 w-full rounded bg-line-soft mt-2" />
+      <span className="h-5 w-3/4 rounded bg-line-soft mt-1.5" />
+      <span className="h-4 w-20 rounded bg-line-soft mt-auto" />
+    </div>
+  )
+}
+
 const CITY_CALENDAR_URL = 'https://oakland.legistar.com/Calendar.aspx'
 
 // Shown instead of event cards when there are none, so the strip never disappears
@@ -75,14 +89,16 @@ function NewsCard({ headline, now }) {
 }
 
 // "Around Oakland" swipe row at the top of the feed: Events | News tabs.
-// The Events tab is always there: with no events it shows a placeholder card.
+// The Events tab is always there: skeleton cards until the first response
+// (events === null), then a placeholder card if there are no events.
 // The News tab is hidden when there are no headlines.
 // news: { headlines, loadedAt }
 export default function AroundOakland({ events, news }) {
   const { t } = useLanguage()
   const [chosen, setChosen] = useState(() => (typeof window === 'undefined' ? 'events' : savedTab()))
 
-  const hasEvents = events.length > 0
+  const eventsLoading = events === null
+  const hasEvents = !eventsLoading && events.length > 0
   const hasNews = news.headlines.length > 0
   const tab = hasNews ? chosen : 'events'
 
@@ -117,7 +133,13 @@ export default function AroundOakland({ events, news }) {
 
       <ul key={tab} className="-mx-4 px-4 scroll-px-4 pb-1 flex gap-3 overflow-x-auto snap-x">
         {tab === 'events'
-          ? hasEvents
+          ? eventsLoading
+            ? Array.from({ length: SKELETON_CARDS }, (_, i) => (
+              <li key={i} aria-hidden="true" className="w-60 flex-shrink-0 snap-start flex">
+                <SkeletonCard />
+              </li>
+            ))
+            : hasEvents
             ? events.slice(0, MAX_CARDS).map(event => (
               <li key={event.id} className="w-60 flex-shrink-0 snap-start flex">
                 <EventCard event={event} />

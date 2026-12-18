@@ -88,7 +88,7 @@ export default function HomePage() {
   const [refreshing, setRefreshing] = useState(false)   // pull-to-refresh in progress
   const [reloads, setReloads] = useState(0)   // bumped after posting, upvoting or deleting
   const ignoreLoads = useRef(false)    // true after unmount, so late responses are dropped
-  const [events, setEvents] = useState([])   // "Around Oakland" strip
+  const [events, setEvents] = useState(null)   // "Around Oakland" strip; null until the first response
   const lastEventsLoadAt = useRef(0)
   const [news, setNews] = useState({ headlines: [], loadedAt: 0 })
   const lastNewsLoadAt = useRef(0)
@@ -202,15 +202,17 @@ export default function HomePage() {
   }, [supabase])
 
   // The feed works the same without events, so errors just keep the old ones
+  // (or, on the first load, end the skeleton with an empty list)
   const loadEvents = useCallback(async () => {
     lastEventsLoadAt.current = Date.now()
     try {
       const res = await fetch('/api/events')
-      if (!res.ok) return
+      if (!res.ok) throw new Error(`Events API returned ${res.status}`)
       const data = await res.json()
       if (!ignoreLoads.current) setEvents(data.events)
     } catch (error) {
       console.log(error)
+      if (!ignoreLoads.current) setEvents(prev => prev ?? [])
     }
   }, [])
 

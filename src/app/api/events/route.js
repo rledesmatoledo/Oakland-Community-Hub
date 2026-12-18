@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { addDays, compareEvents, eventDay, oaklandDay } from '@/lib/events'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -6,8 +7,8 @@ const STARTED_GRACE_MS = 2 * HOUR_MS   // keep events listed this long after the
 
 const FETCH_TIMEOUT_MS = 8000
 const COUNCIL_DAYS = 60
-const GOOD_TTL_MS = HOUR_MS           // a good council result is reused this long
-const RETRY_TTL_MS = 5 * 60 * 1000    // after an error or empty result, retry this soon
+const GOOD_TTL_S = 60 * 60            // a good council result is reused this long
+const RETRY_MS = 5 * 60 * 1000        // after an error or empty result, wait this long to retry
 
 // Pass cache: 'no-store' to skip the Next.js fetch cache. Error responses are never cached.
 async function fetchJson(url, cacheOptions = { next: { revalidate: 3600 } }) {
@@ -56,7 +57,7 @@ async function getCouncilEvents(today) {
     $filter: `EventDate ge datetime'${today}' and EventDate le datetime'${addDays(today, COUNCIL_DAYS)}'`,
     $orderby: 'EventDate',
   })
-  // Cached by getCouncilEventsCached below instead, so an empty result isn't kept for an hour
+  // Not fetch-cached: getCachedCouncilEvents below caches only good results
   const rows = await fetchJson(`https://webapi.legistar.com/v1/oakland/events?${params}`, { cache: 'no-store' })
   return rows
     .filter(row => !isCancelled(row) && row.EventBodyName && isHttpUrl(row.EventInSiteURL))
@@ -72,31 +73,31 @@ async function getCouncilEvents(today) {
     }))
 }
 
-// Last non-empty council result, and when to ask Legistar again. Per server
-// instance: a cold start just fetches fresh.
-let lastGoodCouncil = null   // { events }
-let councilCache = null      // { events, until }
+// Good council results are kept in Next.js's persistent data cache, shared by all
+// server instances and surviving cold starts. A result is fresh for an hour; after
+// that the stale one is still served while a refresh runs in the background. An
+// error or empty result throws, and Next.js then keeps the stale (last good) entry.
+// With no entry at all (first ever fetch), the error reaches GET.
+//
+// A failed refresh is retried on the next request, so failures are paced here: within
+// RETRY_MS of the last failure this instance skips Legistar. (Per instance: a new one
+// may try once sooner.)
+let lastCouncilFailureAt = 0
 
-async function getCouncilEventsCached(today, now) {
-  if (councilCache && now < councilCache.until) return councilCache.events
+async function fetchGoodCouncilEvents() {
+  if (Date.now() - lastCouncilFailureAt < RETRY_MS) throw new Error('Waiting to retry Legistar')
   try {
-    const events = await getCouncilEvents(today)
-    if (events.length > 0) {
-      lastGoodCouncil = { events }
-      councilCache = { events, until: now + GOOD_TTL_MS }
-      return events
-    }
-    // Empty: fall back to the last good list (old meetings are filtered out later) and retry soon
-    const fallback = lastGoodCouncil?.events || []
-    councilCache = { events: fallback, until: now + RETRY_TTL_MS }
-    return fallback
+    const events = await getCouncilEvents(oaklandDay(new Date()))
+    if (events.length === 0) throw new Error('Legistar returned no meetings')
+    return events
   } catch (error) {
+    lastCouncilFailureAt = Date.now()
     console.error('Legistar events fetch failed:', error?.name === 'TimeoutError' ? 'timed out' : error?.message)
-    if (!lastGoodCouncil) throw error
-    councilCache = { events: lastGoodCouncil.events, until: now + RETRY_TTL_MS }
-    return lastGoodCouncil.events
+    throw error
   }
 }
+
+const getCachedCouncilEvents = unstable_cache(fetchGoodCouncilEvents, ['legistar-council-60d'], { revalidate: GOOD_TTL_S })
 
 // --- Ticketmaster ---
 
@@ -153,7 +154,7 @@ export async function GET() {
   const today = oaklandDay(new Date(now))
   const key = process.env.TICKETMASTER_API_KEY   // server only
 
-  const sources = [getCouncilEventsCached(today, now)]
+  const sources = [getCachedCouncilEvents()]
   if (key) {
     sources.push(getTicketmasterEvents(key, now).catch(error => {
       console.error('Ticketmaster events fetch failed:', error?.name === 'TimeoutError' ? 'timed out' : error?.message)
