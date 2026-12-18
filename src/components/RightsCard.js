@@ -126,7 +126,9 @@ function layoutRich(ctx, line, size, family, maxWidth) {
 }
 
 async function renderCardPng({ back, front, labels, family }) {
-  await document.fonts.ready
+  // Canvas only uses faces that are already loaded: the side not on screen may
+  // not have needed the italic or bold yet
+  await Promise.all(['400', '800', 'italic 400'].map(face => document.fonts.load(`${face} 40px ${family}`)))
   const width = 1080
   const pad = 80
   const inner = width - pad * 2
@@ -250,7 +252,7 @@ function TelLink({ href, label, number }) {
   )
 }
 
-export default function RightsCard() {
+export default function RightsCard({ fontClassName = '' }) {
   const router = useRouter()
   const { lang: contextLang } = useLanguage()
   const appLang = useSyncExternalStore(noSubscribe, cookieLang, () => null) ?? contextLang
@@ -285,7 +287,7 @@ export default function RightsCard() {
   }
 
   return (
-    <main className="fixed inset-0 z-50 text-white font-body" style={{ backgroundColor: RED }}>
+    <main className={`fixed inset-0 z-50 text-white ${fontClassName}`} style={{ backgroundColor: RED }}>
       <div className="h-full max-w-[480px] mx-auto flex flex-col pt-[env(safe-area-inset-top)]">
         <div lang={lang} className="flex items-center justify-between gap-2 px-2 pt-1">
           <button type="button" onClick={close} aria-label={c.close} className="w-11 h-11 flex items-center justify-center rounded-full active:bg-white/15">
