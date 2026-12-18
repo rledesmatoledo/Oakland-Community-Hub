@@ -134,6 +134,8 @@
   "around.title": "En Oakland",
   "around.events": "Eventos",
   "around.news": "Noticias",
+  "around.noEvents": "No hay reuniones de la ciudad por ahora. Vuelve pronto.",
+  "around.cityCalendar": "Ver el calendario de la ciudad",
   "news.title": "Noticias de Oakland",
   "news.all": "Todas",
   "news.loading": "Cargando titulares…",

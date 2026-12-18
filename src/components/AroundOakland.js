@@ -33,6 +33,27 @@ function EventCard({ event }) {
   )
 }
 
+const CITY_CALENDAR_URL = 'https://oakland.legistar.com/Calendar.aspx'
+
+// Shown instead of event cards when there are none, so the strip never disappears
+function NoEventsCard() {
+  const { t } = useLanguage()
+  return (
+    <div className="relative flex-1 min-w-0 min-h-33 flex flex-col bg-surface border border-line rounded-xl p-4">
+      <span className="text-base font-semibold text-ink line-clamp-3">{t('around.noEvents')}</span>
+      <a
+        href={CITY_CALENDAR_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="min-h-11 flex items-center text-sm font-medium text-brand mt-auto"
+      >
+        {t('around.cityCalendar')}
+        <span className="sr-only"> {t('common.newTab')}</span>
+      </a>
+    </div>
+  )
+}
+
 function NewsCard({ headline, now }) {
   const { lang, t } = useLanguage()
   return (
@@ -54,7 +75,8 @@ function NewsCard({ headline, now }) {
 }
 
 // "Around Oakland" swipe row at the top of the feed: Events | News tabs.
-// A tab with nothing to show is hidden; so is the whole strip when both are empty.
+// The Events tab is always there: with no events it shows a placeholder card.
+// The News tab is hidden when there are no headlines.
 // news: { headlines, loadedAt }
 export default function AroundOakland({ events, news }) {
   const { t } = useLanguage()
@@ -62,9 +84,7 @@ export default function AroundOakland({ events, news }) {
 
   const hasEvents = events.length > 0
   const hasNews = news.headlines.length > 0
-  if (!hasEvents && !hasNews) return null
-
-  const tab = !hasNews ? 'events' : !hasEvents ? 'news' : chosen
+  const tab = hasNews ? chosen : 'events'
 
   function choose(key) {
     setChosen(key)
@@ -86,7 +106,7 @@ export default function AroundOakland({ events, news }) {
         </Link>
       </div>
 
-      {hasEvents && hasNews && (
+      {hasNews && (
         <TextTabs
           tabs={[{ key: 'events', label: t('around.events') }, { key: 'news', label: t('around.news') }]}
           active={tab}
@@ -97,11 +117,17 @@ export default function AroundOakland({ events, news }) {
 
       <ul key={tab} className="-mx-4 px-4 scroll-px-4 pb-1 flex gap-3 overflow-x-auto snap-x">
         {tab === 'events'
-          ? events.slice(0, MAX_CARDS).map(event => (
-            <li key={event.id} className="w-60 flex-shrink-0 snap-start flex">
-              <EventCard event={event} />
-            </li>
-          ))
+          ? hasEvents
+            ? events.slice(0, MAX_CARDS).map(event => (
+              <li key={event.id} className="w-60 flex-shrink-0 snap-start flex">
+                <EventCard event={event} />
+              </li>
+            ))
+            : (
+              <li className="w-60 flex-shrink-0 snap-start flex">
+                <NoEventsCard />
+              </li>
+            )
           : news.headlines.slice(0, MAX_CARDS).map(headline => (
             <li key={headline.id} className="w-60 flex-shrink-0 snap-start flex">
               <NewsCard headline={headline} now={news.loadedAt} />

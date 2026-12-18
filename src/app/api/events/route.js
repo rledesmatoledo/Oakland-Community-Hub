@@ -4,9 +4,14 @@ const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
 const STARTED_GRACE_MS = 2 * HOUR_MS   // keep events listed this long after they start
 
-async function fetchJson(url) {
-  // Cached for an hour on the server. Error responses are not cached.
-  const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) })
+const FETCH_TIMEOUT_MS = 8000
+const COUNCIL_DAYS = 60
+const GOOD_TTL_MS = HOUR_MS           // a good council result is reused this long
+const RETRY_TTL_MS = 5 * 60 * 1000    // after an error or empty result, retry this soon
+
+// Pass cache: 'no-store' to skip the Next.js fetch cache. Error responses are never cached.
+async function fetchJson(url, cacheOptions = { next: { revalidate: 3600 } }) {
+  const res = await fetch(url, { ...cacheOptions, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
   if (!res.ok) throw new Error(`Events source returned ${res.status}`)
   return res.json()
 }
@@ -48,10 +53,11 @@ function legistarStart(row) {
 
 async function getCouncilEvents(today) {
   const params = new URLSearchParams({
-    $filter: `EventDate ge datetime'${today}' and EventDate le datetime'${addDays(today, 30)}'`,
+    $filter: `EventDate ge datetime'${today}' and EventDate le datetime'${addDays(today, COUNCIL_DAYS)}'`,
     $orderby: 'EventDate',
   })
-  const rows = await fetchJson(`https://webapi.legistar.com/v1/oakland/events?${params}`)
+  // Cached by getCouncilEventsCached below instead, so an empty result isn't kept for an hour
+  const rows = await fetchJson(`https://webapi.legistar.com/v1/oakland/events?${params}`, { cache: 'no-store' })
   return rows
     .filter(row => !isCancelled(row) && row.EventBodyName && isHttpUrl(row.EventInSiteURL))
     .map(row => ({
@@ -64,6 +70,32 @@ async function getCouncilEvents(today) {
       url: row.EventInSiteURL,
       kind: 'Civic',
     }))
+}
+
+// Last non-empty council result, and when to ask Legistar again. Per server
+// instance: a cold start just fetches fresh.
+let lastGoodCouncil = null   // { events }
+let councilCache = null      // { events, until }
+
+async function getCouncilEventsCached(today, now) {
+  if (councilCache && now < councilCache.until) return councilCache.events
+  try {
+    const events = await getCouncilEvents(today)
+    if (events.length > 0) {
+      lastGoodCouncil = { events }
+      councilCache = { events, until: now + GOOD_TTL_MS }
+      return events
+    }
+    // Empty: fall back to the last good list (old meetings are filtered out later) and retry soon
+    const fallback = lastGoodCouncil?.events || []
+    councilCache = { events: fallback, until: now + RETRY_TTL_MS }
+    return fallback
+  } catch (error) {
+    console.error('Legistar events fetch failed:', error?.name === 'TimeoutError' ? 'timed out' : error?.message)
+    if (!lastGoodCouncil) throw error
+    councilCache = { events: lastGoodCouncil.events, until: now + RETRY_TTL_MS }
+    return lastGoodCouncil.events
+  }
 }
 
 // --- Ticketmaster ---
@@ -121,10 +153,16 @@ export async function GET() {
   const today = oaklandDay(new Date(now))
   const key = process.env.TICKETMASTER_API_KEY   // server only
 
-  const sources = [getCouncilEvents(today)]
-  if (key) sources.push(getTicketmasterEvents(key, now))
+  const sources = [getCouncilEventsCached(today, now)]
+  if (key) {
+    sources.push(getTicketmasterEvents(key, now).catch(error => {
+      console.error('Ticketmaster events fetch failed:', error?.name === 'TimeoutError' ? 'timed out' : error?.message)
+      throw error
+    }))
+  }
   const results = await Promise.allSettled(sources)
 
+  // Only when every source failed and there is no saved council list
   if (results.every(r => r.status === 'rejected')) {
     return Response.json({ error: 'Failed to fetch events' }, { status: 502 })
   }
