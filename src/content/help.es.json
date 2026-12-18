@@ -12,12 +12,13 @@
       },
       {
         "number": "988",
-        "label": "Crisis · llamada/texto",
+        "label": "Crisis · llama/texto",
         "tel": "988",
         "link": {
-          "label": "Enviar mensaje al 988",
+          "label": "Enviar mensaje al 988 en español",
           "url": "sms:988",
-          "icon": "message"
+          "icon": "message",
+          "smsBody": "AYUDA"
         }
       },
       {
@@ -27,7 +28,7 @@
       },
       {
         "number": "311",
-        "label": "Problemas en la ciudad",
+        "label": "Asuntos urbanos",
         "tel": "+15106155566",
         "link": {
           "label": "Reportar al 311 en línea",

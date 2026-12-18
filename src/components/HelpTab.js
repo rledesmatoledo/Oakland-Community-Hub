@@ -1,4 +1,5 @@
 'use client'
+import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { useLanguage } from '@/i18n/LanguageProvider'
 import helpEn from '@/content/help.json'
@@ -11,9 +12,10 @@ const SHOW_RIGHTS = false
 // "Link coming soon" instead of linking anywhere.
 const isTodo = url => !url || url.startsWith('TODO')
 
-function SectionHeading({ children, note }) {
+// first: the top heading, just under the app header (the tab's own padding is enough)
+function SectionHeading({ children, note, first = false }) {
   return (
-    <div className="mt-5 mb-2">
+    <div className={`${first ? 'mt-1' : 'mt-5'} mb-2`}>
       <h2 className="font-display font-bold text-lg text-ink tracking-[-0.01em]">{children}</h2>
       {note && <p className="text-sm text-muted mt-0.5">{note}</p>}
     </div>
@@ -36,27 +38,41 @@ function Icon({ name, className = '' }) {
   )
 }
 
-// One 44px row: number and short label call the number; an optional icon button
-// on the right (sms: text, or a web link in a new tab), 8px away from the call area.
+// iOS reads an sms: message body after "&", Android and others after "?"
+const noSubscribe = () => () => {}
+function isIOS() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)   // iPadOS asks for desktop sites
+}
+
+function smsHref(link, ios) {
+  if (!link.smsBody) return link.url
+  return `${link.url}${ios ? '&' : '?'}body=${encodeURIComponent(link.smsBody)}`
+}
+
+// One 44px grid cell: the number with a short one-line label under it calls the
+// number; an optional 36px icon button on the right (sms: text, or a web link in a
+// new tab), 8px away from the call area.
 function CallCard({ card }) {
   const { t } = useLanguage()
+  const ios = useSyncExternalStore(noSubscribe, isIOS, () => false)
   const link = card.link && !isTodo(card.link.url) ? card.link : null
   const isWeb = link && /^https?:/.test(link.url)
   return (
     <div className="h-11 flex items-center gap-2 bg-surface border border-line rounded-xl pr-1">
       <a
         href={`tel:${card.tel}`}
-        className="flex-1 min-w-0 h-full pl-3 flex items-center gap-3 rounded-xl"
+        className={`flex-1 min-w-0 h-full pl-3 flex flex-col justify-center rounded-xl ${link ? '' : 'pr-3'}`}
         aria-label={t('help.call', { number: card.number, label: card.label })}
       >
-        <span className={`font-display font-extrabold text-lg tracking-[-0.01em] ${card.danger ? 'text-danger' : 'text-ink'}`}>
+        <span className={`font-display font-extrabold text-base leading-tight tracking-[-0.01em] ${card.danger ? 'text-danger' : 'text-ink'}`}>
           {card.number}
         </span>
-        <span className="text-sm text-muted truncate">{card.label}</span>
+        <span data-call-label className="text-xs leading-tight text-muted whitespace-nowrap overflow-hidden">{card.label}</span>
       </a>
       {link && (
         <a
-          href={link.url}
+          href={smsHref(link, ios)}
           {...(isWeb && { target: '_blank', rel: 'noopener noreferrer' })}
           aria-label={isWeb ? `${link.label} ${t('common.newTab')}` : link.label}
           className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg text-brand hover:bg-canvas active:bg-line-soft"
@@ -79,14 +95,13 @@ function ImmigrantPanel({ section }) {
       <div className="flex items-center gap-2">
         <div className="flex-1 min-w-0">
           <p className="font-display font-extrabold text-xl text-ink tracking-[-0.01em] leading-tight">{hotline.number}</p>
-          <p className="text-xs text-muted">{hotline.label} · {hotline.hours}</p>
+          <p className="text-xs text-muted whitespace-nowrap overflow-hidden text-ellipsis">{hotline.label} · {hotline.hours}</p>
         </div>
         <a
           href={`tel:${hotline.tel}`}
           aria-label={hotline.callLabel}
-          className="min-h-11 px-5 rounded-full bg-danger text-white text-base font-semibold flex items-center gap-1.5 flex-shrink-0"
+          className="min-h-11 min-w-16 px-3 rounded-full bg-danger text-white text-base font-semibold flex items-center justify-center flex-shrink-0"
         >
-          <Icon name="phone" />
           {hotline.call}
         </a>
       </div>
@@ -159,11 +174,9 @@ export default function HelpTab() {
   const help = lang === 'es' ? helpEs : helpEn
   return (
     <div>
-      <h1 className="font-display font-extrabold text-2xl text-ink tracking-[-0.02em] leading-tight">{help.title}</h1>
-      <p className="text-sm text-muted">{help.subtitle}</p>
-
-      <SectionHeading>{help.reachNow.heading}</SectionHeading>
-      <div className="flex flex-col gap-2">
+      {/* help.title and help.subtitle stay in the JSON files, unused for now */}
+      <SectionHeading first>{help.reachNow.heading}</SectionHeading>
+      <div className="grid grid-cols-2 gap-2">
         {help.reachNow.cards.map(card => <CallCard key={card.number} card={card} />)}
       </div>
 
