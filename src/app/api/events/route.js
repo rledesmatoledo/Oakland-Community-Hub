@@ -1,12 +1,18 @@
+import { unstable_cache } from 'next/cache'
 import { addDays, compareEvents, eventDay, oaklandDay } from '@/lib/events'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
 const STARTED_GRACE_MS = 2 * HOUR_MS   // keep events listed this long after they start
 
-async function fetchJson(url) {
-  // Cached for an hour on the server. Error responses are not cached.
-  const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) })
+const FETCH_TIMEOUT_MS = 8000
+const COUNCIL_DAYS = 60
+const GOOD_TTL_S = 60 * 60            // a good council result is reused this long
+const RETRY_MS = 5 * 60 * 1000        // after an error or empty result, wait this long to retry
+
+// Pass cache: 'no-store' to skip the Next.js fetch cache. Error responses are never cached.
+async function fetchJson(url, cacheOptions = { next: { revalidate: 3600 } }) {
+  const res = await fetch(url, { ...cacheOptions, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
   if (!res.ok) throw new Error(`Events source returned ${res.status}`)
   return res.json()
 }
@@ -48,10 +54,11 @@ function legistarStart(row) {
 
 async function getCouncilEvents(today) {
   const params = new URLSearchParams({
-    $filter: `EventDate ge datetime'${today}' and EventDate le datetime'${addDays(today, 30)}'`,
+    $filter: `EventDate ge datetime'${today}' and EventDate le datetime'${addDays(today, COUNCIL_DAYS)}'`,
     $orderby: 'EventDate',
   })
-  const rows = await fetchJson(`https://webapi.legistar.com/v1/oakland/events?${params}`)
+  // Not fetch-cached: getCachedCouncilEvents below caches only good results
+  const rows = await fetchJson(`https://webapi.legistar.com/v1/oakland/events?${params}`, { cache: 'no-store' })
   return rows
     .filter(row => !isCancelled(row) && row.EventBodyName && isHttpUrl(row.EventInSiteURL))
     .map(row => ({
@@ -65,6 +72,32 @@ async function getCouncilEvents(today) {
       kind: 'Civic',
     }))
 }
+
+// Good council results are kept in Next.js's persistent data cache, shared by all
+// server instances and surviving cold starts. A result is fresh for an hour; after
+// that the stale one is still served while a refresh runs in the background. An
+// error or empty result throws, and Next.js then keeps the stale (last good) entry.
+// With no entry at all (first ever fetch), the error reaches GET.
+//
+// A failed refresh is retried on the next request, so failures are paced here: within
+// RETRY_MS of the last failure this instance skips Legistar. (Per instance: a new one
+// may try once sooner.)
+let lastCouncilFailureAt = 0
+
+async function fetchGoodCouncilEvents() {
+  if (Date.now() - lastCouncilFailureAt < RETRY_MS) throw new Error('Waiting to retry Legistar')
+  try {
+    const events = await getCouncilEvents(oaklandDay(new Date()))
+    if (events.length === 0) throw new Error('Legistar returned no meetings')
+    return events
+  } catch (error) {
+    lastCouncilFailureAt = Date.now()
+    console.error('Legistar events fetch failed:', error?.name === 'TimeoutError' ? 'timed out' : error?.message)
+    throw error
+  }
+}
+
+const getCachedCouncilEvents = unstable_cache(fetchGoodCouncilEvents, ['legistar-council-60d'], { revalidate: GOOD_TTL_S })
 
 // --- Ticketmaster ---
 
@@ -121,10 +154,16 @@ export async function GET() {
   const today = oaklandDay(new Date(now))
   const key = process.env.TICKETMASTER_API_KEY   // server only
 
-  const sources = [getCouncilEvents(today)]
-  if (key) sources.push(getTicketmasterEvents(key, now))
+  const sources = [getCachedCouncilEvents()]
+  if (key) {
+    sources.push(getTicketmasterEvents(key, now).catch(error => {
+      console.error('Ticketmaster events fetch failed:', error?.name === 'TimeoutError' ? 'timed out' : error?.message)
+      throw error
+    }))
+  }
   const results = await Promise.allSettled(sources)
 
+  // Only when every source failed and there is no saved council list
   if (results.every(r => r.status === 'rejected')) {
     return Response.json({ error: 'Failed to fetch events' }, { status: 502 })
   }

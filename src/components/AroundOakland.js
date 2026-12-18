@@ -33,6 +33,41 @@ function EventCard({ event }) {
   )
 }
 
+const SKELETON_CARDS = 3
+
+// Muted placeholder while events load for the first time
+function SkeletonCard() {
+  return (
+    <div className="flex-1 min-w-0 min-h-33 flex flex-col bg-surface border border-line rounded-xl p-4">
+      <span className="h-4 w-24 rounded bg-line-soft" />
+      <span className="h-5 w-full rounded bg-line-soft mt-2" />
+      <span className="h-5 w-3/4 rounded bg-line-soft mt-1.5" />
+      <span className="h-4 w-20 rounded bg-line-soft mt-auto" />
+    </div>
+  )
+}
+
+const CITY_CALENDAR_URL = 'https://oakland.legistar.com/Calendar.aspx'
+
+// Shown instead of event cards when there are none, so the strip never disappears
+function NoEventsCard() {
+  const { t } = useLanguage()
+  return (
+    <div className="relative flex-1 min-w-0 min-h-33 flex flex-col bg-surface border border-line rounded-xl p-4">
+      <span className="text-base font-semibold text-ink line-clamp-3">{t('around.noEvents')}</span>
+      <a
+        href={CITY_CALENDAR_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="min-h-11 flex items-center text-sm font-medium text-brand mt-auto"
+      >
+        {t('around.cityCalendar')}
+        <span className="sr-only"> {t('common.newTab')}</span>
+      </a>
+    </div>
+  )
+}
+
 function NewsCard({ headline, now }) {
   const { lang, t } = useLanguage()
   return (
@@ -54,17 +89,18 @@ function NewsCard({ headline, now }) {
 }
 
 // "Around Oakland" swipe row at the top of the feed: Events | News tabs.
-// A tab with nothing to show is hidden; so is the whole strip when both are empty.
+// The Events tab is always there: skeleton cards until the first response
+// (events === null), then a placeholder card if there are no events.
+// The News tab is hidden when there are no headlines.
 // news: { headlines, loadedAt }
 export default function AroundOakland({ events, news }) {
   const { t } = useLanguage()
   const [chosen, setChosen] = useState(() => (typeof window === 'undefined' ? 'events' : savedTab()))
 
-  const hasEvents = events.length > 0
+  const eventsLoading = events === null
+  const hasEvents = !eventsLoading && events.length > 0
   const hasNews = news.headlines.length > 0
-  if (!hasEvents && !hasNews) return null
-
-  const tab = !hasNews ? 'events' : !hasEvents ? 'news' : chosen
+  const tab = hasNews ? chosen : 'events'
 
   function choose(key) {
     setChosen(key)
@@ -86,7 +122,7 @@ export default function AroundOakland({ events, news }) {
         </Link>
       </div>
 
-      {hasEvents && hasNews && (
+      {hasNews && (
         <TextTabs
           tabs={[{ key: 'events', label: t('around.events') }, { key: 'news', label: t('around.news') }]}
           active={tab}
@@ -97,11 +133,23 @@ export default function AroundOakland({ events, news }) {
 
       <ul key={tab} className="-mx-4 px-4 scroll-px-4 pb-1 flex gap-3 overflow-x-auto snap-x">
         {tab === 'events'
-          ? events.slice(0, MAX_CARDS).map(event => (
-            <li key={event.id} className="w-60 flex-shrink-0 snap-start flex">
-              <EventCard event={event} />
-            </li>
-          ))
+          ? eventsLoading
+            ? Array.from({ length: SKELETON_CARDS }, (_, i) => (
+              <li key={i} aria-hidden="true" className="w-60 flex-shrink-0 snap-start flex">
+                <SkeletonCard />
+              </li>
+            ))
+            : hasEvents
+            ? events.slice(0, MAX_CARDS).map(event => (
+              <li key={event.id} className="w-60 flex-shrink-0 snap-start flex">
+                <EventCard event={event} />
+              </li>
+            ))
+            : (
+              <li className="w-60 flex-shrink-0 snap-start flex">
+                <NoEventsCard />
+              </li>
+            )
           : news.headlines.slice(0, MAX_CARDS).map(headline => (
             <li key={headline.id} className="w-60 flex-shrink-0 snap-start flex">
               <NewsCard headline={headline} now={news.loadedAt} />

@@ -134,6 +134,8 @@
   "around.title": "Around Oakland",
   "around.events": "Events",
   "around.news": "News",
+  "around.noEvents": "No upcoming city meetings right now. Check back soon.",
+  "around.cityCalendar": "See the city calendar",
   "news.title": "Oakland news",
   "news.all": "All",
   "news.loading": "Loading headlines…",
