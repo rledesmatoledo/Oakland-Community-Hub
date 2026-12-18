@@ -35,7 +35,7 @@
       {
         "title": "Mostrar mi tarjeta de derechos",
         "description": "Pantalla completa · inglés y español · funciona sin internet",
-        "url": "/rights-card",
+        "url": "/rights-card?from=help",
         "highlight": true
       },
       {

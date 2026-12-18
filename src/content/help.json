@@ -35,7 +35,7 @@
       {
         "title": "Show my rights card",
         "description": "Full screen · English and Spanish · works offline",
-        "url": "/rights-card",
+        "url": "/rights-card?from=help",
         "highlight": true
       },
       {
