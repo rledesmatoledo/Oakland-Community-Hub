@@ -1,55 +1,66 @@
 {
   "title": "Ayuda cerca de ti",
-  "subtitle": "Apoyo gratis para vecinos de Oakland. No necesitas cuenta.",
+  "subtitle": "Gratis · sin cuenta",
   "reachNow": {
     "heading": "Habla con alguien ahora",
     "cards": [
-      { "number": "911", "label": "Emergencia", "tel": "911", "danger": true },
+      {
+        "number": "911",
+        "label": "Emergencia",
+        "tel": "911",
+        "danger": true
+      },
       {
         "number": "988",
-        "label": "Línea de crisis · llama o manda un mensaje. Envía un mensaje al 988 y responde «Ayuda» para hablar en español.",
+        "label": "Crisis · llamada/texto",
         "tel": "988",
-        "link": { "label": "Enviar mensaje", "url": "sms:988" }
+        "link": {
+          "label": "Enviar mensaje al 988",
+          "url": "sms:988",
+          "icon": "message"
+        }
       },
-      { "number": "211", "label": "Comida, vivienda y más", "tel": "211" },
       {
-        "number": "OAK 311",
-        "label": "Baches, alumbrado público",
+        "number": "211",
+        "label": "Comida, vivienda",
+        "tel": "211"
+      },
+      {
+        "number": "311",
+        "label": "Problemas en la ciudad",
         "tel": "+15106155566",
-        "link": { "label": "Reportar en línea", "url": "https://www.oaklandca.gov/311" }
+        "link": {
+          "label": "Reportar al 311 en línea",
+          "url": "https://www.oaklandca.gov/311",
+          "icon": "external"
+        }
       }
     ]
   },
   "immigrant": {
     "heading": "Apoyo para inmigrantes",
-    "card": {
+    "hotline": {
       "number": "(510) 241-4011",
-      "label": "Reporta actividad de ICE o una detención · ACILEP",
       "tel": "+15102414011",
-      "link": {
-        "label": "Ver horario",
-        "url": "https://www.acilep.org"
-      }
+      "label": "Reportar ICE · ACILEP",
+      "hours": "lun–vie 6am–6pm",
+      "call": "Llamar",
+      "callLabel": "Llamar a la línea de ACILEP, (510) 241-4011"
     },
-    "rows": [
-      {
-        "title": "Mostrar mi tarjeta de derechos",
-        "description": "Pantalla completa · inglés y español · funciona sin internet",
-        "url": "/rights-card?from=help",
-        "highlight": true
-      },
-      {
-        "title": "Ayuda legal gratis",
-        "description": "Centro Legal de la Raza · Se habla español",
-        "url": "tel:+15104371554"
-      },
-      {
-        "title": "Recursos para inmigrantes de la Ciudad de Oakland",
-        "description": "Guías, ayuda legal, cómo evitar fraudes",
-        "url": "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership/Office-of-the-Mayor/Immigrant-Rights-and-Resources"
-      }
-    ],
-    "note": "Oakland Hub nunca pregunta por tu estatus migratorio. Estas son organizaciones independientes."
+    "rightsCard": {
+      "title": "Mi tarjeta de derechos",
+      "detail": "EN/ES · sin internet",
+      "url": "/rights-card?from=help"
+    },
+    "legal": {
+      "title": "Ayuda legal gratis · Centro Legal",
+      "url": "tel:+15104371554"
+    },
+    "city": {
+      "title": "Recursos de la ciudad",
+      "url": "https://www.oaklandca.gov/Government/City-Council-Leadership/Leadership/Office-of-the-Mayor/Immigrant-Rights-and-Resources"
+    },
+    "note": "Nunca preguntamos por tu estatus migratorio."
   },
   "everyday": {
     "heading": "Apoyo para el día a día",

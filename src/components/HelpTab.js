@@ -13,66 +13,112 @@ const isTodo = url => !url || url.startsWith('TODO')
 
 function SectionHeading({ children, note }) {
   return (
-    <div className="mt-8 mb-3">
-      <h2 className="font-display font-bold text-xl text-ink tracking-[-0.01em]">{children}</h2>
+    <div className="mt-5 mb-2">
+      <h2 className="font-display font-bold text-lg text-ink tracking-[-0.01em]">{children}</h2>
       {note && <p className="text-sm text-muted mt-0.5">{note}</p>}
     </div>
   )
 }
 
+// Small line icons. Decorative: the link's text or aria-label says what it does.
+const ICON_PATHS = {
+  phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />,
+  message: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+  external: <><path d="M14 4h6v6" /><path d="M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
+  id: <><rect x="2" y="5" width="20" height="14" rx="2" /><circle cx="8" cy="11" r="2" /><path d="M5 16c.5-1.5 1.7-2.2 3-2.2s2.5.7 3 2.2" /><path d="M14 10h5M14 14h3" /></>,
+}
+
+function Icon({ name, className = '' }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      {ICON_PATHS[name]}
+    </svg>
+  )
+}
+
+// One 44px row: number and short label call the number; an optional icon button
+// on the right (sms: text, or a web link in a new tab), 8px away from the call area.
 function CallCard({ card }) {
   const { t } = useLanguage()
-  const hasLink = card.link && !isTodo(card.link.url)
-  // Web links open in a new tab; sms:/tel: links open the phone's app
-  const isWeb = hasLink && /^https?:/.test(card.link.url)
+  const link = card.link && !isTodo(card.link.url) ? card.link : null
+  const isWeb = link && /^https?:/.test(link.url)
   return (
-    <div className="bg-surface border border-line rounded-xl flex flex-col">
+    <div className="h-11 flex items-center gap-2 bg-surface border border-line rounded-xl pr-1">
       <a
         href={`tel:${card.tel}`}
-        className="flex-1 p-4 min-h-24 flex flex-col justify-center"
+        className="flex-1 min-w-0 h-full pl-3 flex items-center gap-3 rounded-xl"
         aria-label={t('help.call', { number: card.number, label: card.label })}
       >
-        <span className={`font-display font-extrabold text-2xl tracking-[-0.02em] ${card.danger ? 'text-danger' : 'text-ink'}`}>
+        <span className={`font-display font-extrabold text-lg tracking-[-0.01em] ${card.danger ? 'text-danger' : 'text-ink'}`}>
           {card.number}
         </span>
-        <span className="text-sm text-muted mt-0.5">{card.label}</span>
+        <span className="text-sm text-muted truncate">{card.label}</span>
       </a>
-      {card.link && (
-        hasLink ? (
-          <a
-            href={card.link.url}
-            {...(isWeb && { target: '_blank', rel: 'noopener noreferrer' })}
-            className="min-h-11 px-4 border-t border-line-soft flex items-center text-sm font-medium text-brand"
-          >
-            {card.link.label}
-            {isWeb && <><span aria-hidden="true">&nbsp;↗</span><span className="sr-only">{' '}{t('common.newTab')}</span></>}
-          </a>
-        ) : (
-          <span className="min-h-11 px-4 border-t border-line-soft flex items-center text-sm text-muted">
-            {t('help.labelSoon', { label: card.link.label })}
-          </span>
-        )
+      {link && (
+        <a
+          href={link.url}
+          {...(isWeb && { target: '_blank', rel: 'noopener noreferrer' })}
+          aria-label={isWeb ? `${link.label} ${t('common.newTab')}` : link.label}
+          className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg text-brand hover:bg-canvas active:bg-line-soft"
+        >
+          <Icon name={link.icon} />
+        </a>
       )}
     </div>
   )
 }
 
-// Handset mark for tel: rows. Decorative: the row's text says what it is.
-function PhoneIcon({ className = '' }) {
+const PANEL_BUTTON = 'min-h-11 px-3 rounded-lg flex items-center gap-2.5 text-base font-semibold'
+
+// Everything in one tinted panel; each action is its own bordered button, 8px apart.
+function ImmigrantPanel({ section }) {
+  const { t } = useLanguage()
+  const { hotline, rightsCard, legal, city } = section
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
-    </svg>
+    <div className="rounded-xl border border-danger/20 bg-danger/[0.06] p-3 flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <div className="flex-1 min-w-0">
+          <p className="font-display font-extrabold text-xl text-ink tracking-[-0.01em] leading-tight">{hotline.number}</p>
+          <p className="text-xs text-muted">{hotline.label} · {hotline.hours}</p>
+        </div>
+        <a
+          href={`tel:${hotline.tel}`}
+          aria-label={hotline.callLabel}
+          className="min-h-11 px-5 rounded-full bg-danger text-white text-base font-semibold flex items-center gap-1.5 flex-shrink-0"
+        >
+          <Icon name="phone" />
+          {hotline.call}
+        </a>
+      </div>
+
+      <Link href={rightsCard.url} className={`${PANEL_BUTTON} bg-[#B91C1C] text-white`}>
+        <Icon name="id" className="flex-shrink-0" />
+        <span className="flex-1 min-w-0">{rightsCard.title}</span>
+        <span className="text-sm font-medium text-white/90 flex-shrink-0">{rightsCard.detail} <span aria-hidden="true">›</span></span>
+      </Link>
+
+      <a href={legal.url} className={`${PANEL_BUTTON} bg-surface border border-danger/30 text-ink`}>
+        <span className="flex-1 min-w-0">{legal.title}</span>
+        <Icon name="phone" className="text-brand flex-shrink-0" />
+      </a>
+
+      <a href={city.url} target="_blank" rel="noopener noreferrer" className={`${PANEL_BUTTON} bg-surface border border-line text-ink`}>
+        <span className="flex-1 min-w-0">{city.title}</span>
+        <span className="text-brand flex-shrink-0" aria-hidden="true">↗</span>
+        <span className="sr-only">{t('common.newTab')}</span>
+      </a>
+
+      <p className="text-xs text-muted">{section.note}</p>
+    </div>
   )
 }
 
-// row.url: a web link (new tab), an internal path like /rights-card (same tab),
-// or tel: (phone app). row.highlight: light red background and red title.
+// Web links, opened in a new tab
 function LinkRow({ row }) {
   const { t } = useLanguage()
   const text = (
     <>
-      <span className={`block text-base font-medium ${row.highlight ? 'text-danger' : 'text-ink'}`}>{row.title}</span>
+      <span className="block text-base font-medium text-ink">{row.title}</span>
       {row.description && <span className="block text-sm text-muted mt-0.5">{row.description}</span>}
     </>
   )
@@ -84,30 +130,12 @@ function LinkRow({ row }) {
       </div>
     )
   }
-  const rowClass = `py-3 min-h-11 flex items-center justify-between gap-3${row.highlight ? ' px-3 bg-danger/10' : ''}`
-  // Internal paths open in the same tab; tel: opens the phone app; web links open a new tab
-  if (row.url.startsWith('/')) {
-    return (
-      <Link href={row.url} className={rowClass}>
-        <div>{text}</div>
-        <span className={`${row.highlight ? 'text-danger' : 'text-brand'} text-xl leading-none flex-shrink-0`} aria-hidden="true">›</span>
-      </Link>
-    )
-  }
-  if (row.url.startsWith('tel:')) {
-    return (
-      <a href={row.url} className={rowClass}>
-        <div>{text}</div>
-        <PhoneIcon className="text-brand flex-shrink-0" />
-      </a>
-    )
-  }
   return (
     <a
       href={row.url}
       target="_blank"
       rel="noopener noreferrer"
-      className={rowClass}
+      className="py-3 min-h-11 flex items-center justify-between gap-3"
     >
       <div>{text}</div>
       <span className="text-brand flex-shrink-0" aria-hidden="true">↗</span>
@@ -131,20 +159,16 @@ export default function HelpTab() {
   const help = lang === 'es' ? helpEs : helpEn
   return (
     <div>
-      <h1 className="font-display font-extrabold text-3xl text-ink tracking-[-0.02em]">{help.title}</h1>
-      <p className="text-sm text-muted mt-1">{help.subtitle}</p>
+      <h1 className="font-display font-extrabold text-2xl text-ink tracking-[-0.02em] leading-tight">{help.title}</h1>
+      <p className="text-sm text-muted">{help.subtitle}</p>
 
       <SectionHeading>{help.reachNow.heading}</SectionHeading>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-2">
         {help.reachNow.cards.map(card => <CallCard key={card.number} card={card} />)}
       </div>
 
       <SectionHeading>{help.immigrant.heading}</SectionHeading>
-      <CallCard card={help.immigrant.card} />
-      <div className="mt-3">
-        <LinkRows rows={help.immigrant.rows} />
-      </div>
-      <p className="text-sm text-muted mt-2">{help.immigrant.note}</p>
+      <ImmigrantPanel section={help.immigrant} />
 
       <SectionHeading>{help.everyday.heading}</SectionHeading>
       <LinkRows rows={help.everyday.rows} />
