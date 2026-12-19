@@ -100,7 +100,7 @@ function ImmigrantPanel({ section }) {
         <a
           href={`tel:${hotline.tel}`}
           aria-label={hotline.callLabel}
-          className="min-h-11 min-w-16 px-3 rounded-full bg-danger text-white text-base font-semibold flex items-center justify-center flex-shrink-0"
+          className="min-h-11 min-w-16 px-3 rounded-full bg-brand text-white text-base font-semibold flex items-center justify-center flex-shrink-0"
         >
           {hotline.call}
         </a>
