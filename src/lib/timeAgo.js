@@ -73,8 +73,3 @@ export function daysAgo(datetime, now) {
 export function monthDay(datetime, lang) {
   return format(new Date(datetime), lang, { month: 'short', day: 'numeric' })
 }
-
-// "Dec" / "dic"
-export function shortMonth(datetime, lang) {
-  return format(new Date(datetime), lang, { month: 'short' })
-}

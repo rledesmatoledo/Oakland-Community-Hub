@@ -1,11 +1,10 @@
 const DATASET = 'https://data.oaklandca.gov/resource/ym6k-rx7a.json'
 
-// Trend shown at the top of the Safety tab. In this dataset "BURG - AUTO" is
-// a car break-in; "STOLEN VEHICLE" is a vehicle theft and is not included.
-const TREND = {
-  label: 'Vehicle break-ins',
-  crimetypes: ['BURG - AUTO'],
-}
+// Trend shown at the top of the Safety tab: all reported incidents, compared
+// over two complete 28-day periods. The newest week is left out because the
+// city keeps adding late reports to it for several days.
+const TREND_LAG_DAYS = 7
+const TREND_PERIOD_DAYS = 28
 
 const CACHE = { next: { revalidate: 3600 } }
 
@@ -41,36 +40,31 @@ function dateOnly(y, m, d) {
   return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`
 }
 
-async function countBetween(start, endExclusive) {
-  const types = TREND.crimetypes.map(t => `'${t}'`).join(', ')
+// Incidents of every type from start through end (inclusive dates)
+async function countBetween({ start, end }) {
+  const [y, m, d] = end.split('-').map(Number)
   const rows = await query({
     $select: 'count(*) as n',
-    $where: `crimetype in (${types}) AND datetime >= '${start}T00:00:00' AND datetime < '${endExclusive}T00:00:00'`,
+    $where: `datetime >= '${start}T00:00:00' AND datetime < '${dateOnly(y, m, d + 1)}T00:00:00'`,
   })
   return Number(rows[0]?.n) || 0
 }
 
-// Month to date vs the same days of last month. The data runs a few days
-// behind, so "to date" means up to the newest record in the dataset, and last
-// month is cut at the same day so the two periods are the same length.
+// The 28 days ending a week before the newest record, and the 28 days before that
 async function getTrend() {
   const [{ latest }] = await query({ $select: 'max(datetime) as latest' })
   const [y, m, d] = latest.slice(0, 10).split('-').map(Number)
-  const daysInLastMonth = new Date(Date.UTC(y, m - 1, 0)).getUTCDate()
-  const lastDay = Math.min(d, daysInLastMonth)
-
-  const [thisMonth, lastMonth] = await Promise.all([
-    countBetween(dateOnly(y, m, 1), dateOnly(y, m, d + 1)),
-    countBetween(dateOnly(y, m - 1, 1), dateOnly(y, m - 1, lastDay + 1)),
-  ])
-
+  const endDay = d - TREND_LAG_DAYS
+  // Inclusive date ranges, YYYY-MM-DD
+  const current = { start: dateOnly(y, m, endDay - TREND_PERIOD_DAYS + 1), end: dateOnly(y, m, endDay) }
+  const previous = {
+    start: dateOnly(y, m, endDay - 2 * TREND_PERIOD_DAYS + 1),
+    end: dateOnly(y, m, endDay - TREND_PERIOD_DAYS),
+  }
+  const [currentCount, previousCount] = await Promise.all([countBetween(current), countBetween(previous)])
   return {
-    label: TREND.label,
-    thisMonth,
-    lastMonth,
-    // Inclusive date ranges, YYYY-MM-DD
-    thisPeriod: { start: dateOnly(y, m, 1), end: dateOnly(y, m, d) },
-    lastPeriod: { start: dateOnly(y, m - 1, 1), end: dateOnly(y, m - 1, lastDay) },
+    current: { ...current, count: currentCount },
+    previous: { ...previous, count: previousCount },
   }
 }
 

@@ -2,7 +2,9 @@
 import { useLanguage } from '@/i18n/LanguageProvider'
 import { useState, useEffect } from 'react'
 import { hasKey } from '@/i18n'
-import { clock, daysAgo, monthDay, shortMonth, timeAgo } from '@/lib/timeAgo'
+import { clock, daysAgo, monthDay, timeAgo } from '@/lib/timeAgo'
+import { rich } from '@/i18n/rich'
+import ExternalLinkIcon from './ExternalLinkIcon'
 
 const VIOLENT = ['ASSAULT', 'ROBBERY', 'WEAPONS', 'HOMICIDE', 'RAPE', 'KIDNAPPING', 'DOMESTIC', 'BRANDISHING', 'THREATS']
 const PROPERTY = ['THEFT', 'BURG', 'VANDALISM', 'STOLEN', 'ARSON', 'VEHICLE']
@@ -48,81 +50,94 @@ const FILTERS = [
   { key: 'vandalism', match: ['VANDALISM'] },
 ]
 
-// "2026-10-01" / "2026-10-08" -> "Oct 1–8" or "1–8 de oct"
+// City dataset page for the CrimeWatch map data (the API reads the same dataset)
+const DATASET_PAGE = 'https://data.oaklandca.gov/Public-Safety/CrimeWatch-Maps-Past-90-Days/ym6k-rx7a'
+
+// The % change is only shown when both periods have at least this many incidents
+const MIN_FOR_PERCENT = 100
+
+// "2026-11-08" / "2026-12-05" -> "Nov 8 – Dec 5" or "8 de nov – 5 de dic"
 function periodLabel({ start, end }, lang) {
   const day = s => new Date(`${s}T12:00:00Z`)
-  const opts = { timeZone: 'UTC', month: 'short', day: 'numeric' }
-  if (lang === 'es') return new Intl.DateTimeFormat('es-US', opts).formatRange(day(start), day(end))
-  const startText = day(start).toLocaleDateString('en-US', opts)
-  return start === end
-    ? startText
-    : `${startText}–${day(end).toLocaleDateString('en-US', { timeZone: 'UTC', day: 'numeric' })}`
+  const locale = lang === 'es' ? 'es-US' : 'en-US'
+  return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric' })
+    .formatRange(day(start), day(end))
 }
 
-// "2026-10-01" -> a Date at noon UTC, the same calendar day in Oakland
-const periodDate = s => new Date(`${s}T12:00:00Z`)
-
 // ↓ 12% (fewer, brand), ↑ 8% (more, danger) or "Same"
-function ChangePill({ diff, last }) {
+function ChangePill({ diff, previous }) {
   const { t } = useLanguage()
   if (diff === 0) {
     return <span className="flex-shrink-0 rounded-full px-2.5 py-1 text-sm font-semibold bg-line-soft text-muted">{t('safety.change.same')}</span>
   }
   const fewer = diff < 0
-  const amount = last > 0 ? `${Math.round((Math.abs(diff) / last) * 100)}%` : `+${diff}`
   return (
     <span className={`flex-shrink-0 rounded-full px-2.5 py-1 text-sm font-semibold ${fewer ? 'bg-brand/10 text-brand' : 'bg-danger/10 text-danger'}`}>
-      <span aria-hidden="true">{fewer ? '↓' : '↑'}</span> {amount}
+      <span aria-hidden="true">{fewer ? '↓' : '↑'}</span> {Math.round((Math.abs(diff) / previous) * 100)}%
     </span>
   )
 }
 
-function Bar({ label, count, max, color }) {
+function Bar({ label, count, max, color, lang }) {
   const width = max > 0 ? `${(count / max) * 100}%` : '0%'
   return (
-    <div className="flex items-center gap-3 text-sm">
-      <span className="w-9 text-muted capitalize">{label}</span>
-      <div className="flex-1">
-        <div className={`h-3 rounded-full ${color}`} style={{ width }} />
+    <div>
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="text-muted">{label}</span>
+        <span className="font-medium text-ink tabular-nums">{count.toLocaleString(lang === 'es' ? 'es-US' : 'en-US')}</span>
       </div>
-      <span className="w-10 text-right font-medium text-ink tabular-nums">{count}</span>
+      <div className={`h-3 rounded-full mt-1 ${color}`} style={{ width }} />
     </div>
   )
 }
 
 function Trend({ trend }) {
   const { lang, t } = useLanguage()
-  const diff = trend.thisMonth - trend.lastMonth
-  const period = periodLabel(trend.lastPeriod, lang)
-  const max = Math.max(trend.thisMonth, trend.lastMonth)
+  const { current, previous } = trend
+  const diff = current.count - previous.count
+  const previousLabel = periodLabel(previous, lang)
+  const max = Math.max(current.count, previous.count)
+  const showPercent = current.count >= MIN_FOR_PERCENT && previous.count >= MIN_FOR_PERCENT
   return (
-    <section className="bg-surface border border-line rounded-xl p-4" aria-label={t('safety.trend')}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted">
-            {t('safety.citywideCount', { period: periodLabel(trend.thisPeriod, lang) })}
-          </p>
-          <p className="font-display font-extrabold text-4xl text-ink tracking-[-0.02em] mt-1">
-            {trend.thisMonth}
-          </p>
+    <section>
+      <div role="group" aria-labelledby="trend-label" className="bg-surface border border-line rounded-xl p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p id="trend-label" className="text-sm text-muted">{t('safety.trendLabel')}</p>
+            <p className="font-display font-extrabold text-4xl text-ink tracking-[-0.02em] mt-1">
+              {current.count.toLocaleString(lang === 'es' ? 'es-US' : 'en-US')}
+            </p>
+          </div>
+          {showPercent && <ChangePill diff={diff} previous={previous.count} />}
         </div>
-        <ChangePill diff={diff} last={trend.lastMonth} />
+
+        <div className="mt-4 flex flex-col gap-3">
+          <Bar label={periodLabel(current, lang)} count={current.count} max={max} color="bg-brand" lang={lang} />
+          <Bar label={previousLabel} count={previous.count} max={max} color="bg-brand/25" lang={lang} />
+        </div>
+
+        <p className="text-sm text-ink mt-3">
+          {diff === 0 ? t('safety.same', { period: previousLabel }) : (
+            <>
+              <span className={diff < 0 ? 'text-brand' : 'text-danger'} aria-hidden="true">
+                {diff < 0 ? '↓' : '↑'}
+              </span>{' '}
+              {t(diff < 0 ? 'safety.fewer' : 'safety.more', { count: Math.abs(diff).toLocaleString(lang === 'es' ? 'es-US' : 'en-US'), period: previousLabel })}
+            </>
+          )}
+        </p>
       </div>
 
-      <div className="mt-4 flex flex-col gap-2">
-        <Bar label={shortMonth(periodDate(trend.thisPeriod.start), lang)} count={trend.thisMonth} max={max} color="bg-brand" />
-        <Bar label={shortMonth(periodDate(trend.lastPeriod.start), lang)} count={trend.lastMonth} max={max} color="bg-brand/25" />
-      </div>
-
-      <p className="text-sm text-ink mt-3">
-        {diff === 0 ? t('safety.same', { period }) : (
-          <>
-            <span className={diff < 0 ? 'text-brand' : 'text-danger'} aria-hidden="true">
-              {diff < 0 ? '↓' : '↑'}
-            </span>{' '}
-            {t(diff < 0 ? 'safety.fewer' : 'safety.more', { count: Math.abs(diff), period })}
-          </>
-        )}
+      <p className="text-sm text-muted mt-2">
+        {rich(t('safety.sourceNote'), {
+          link: (
+            <a href={DATASET_PAGE} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-brand underline underline-offset-2">
+              {t('safety.sourceLink')}
+              <ExternalLinkIcon className="w-3.5 h-3.5" />
+              <span className="sr-only">{' '}{t('common.newTab')}</span>
+            </a>
+          ),
+        })}
       </p>
     </section>
   )
