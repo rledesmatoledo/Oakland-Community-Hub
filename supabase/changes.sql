@@ -489,7 +489,7 @@ create trigger profiles_username_rules before insert or update of username on pu
 commit;
 
 -- 13. Moderator page (2026-12-05): admins, mod log, review queue, users list
--- NOT RUN YET. Run this whole section once, as one script (it's one transaction).
+-- Run 2026-12-05 in the Supabase SQL Editor, as one script (one transaction). DO NOT RE-RUN.
 -- Admin functions are security definer and check public.admins first. They never return
 -- reporters, user_ids of content authors, or emails, except the two logged "reveal" calls.
 begin;
@@ -818,3 +818,402 @@ commit;
 
 -- 13p. Make yourself the owner: run once, separately, with your sign-in email.
 -- insert into public.admins (user_id) select id from auth.users where email = '<your-email>';
+
+-- 12. Notifications, phase 1 (2026-12-18): database only
+-- Run 2026-12-18 in the Supabase SQL Editor, as one script (one transaction). DO NOT RE-RUN.
+-- Numbered 12 to fill the gap, but it must run AFTER section 13: it adds to mod_keep,
+-- mod_hide and mod_delete, and uses mod_hidden and reports.resolved_at.
+-- Privacy: notifications never store or return who acted. The only name ever kept is
+-- last_actor_name, copied from a NON-anonymous commenter. Moderator notifications carry no
+-- name and never say who reported or who wrote the content.
+begin;
+
+-- 12a. Checks before changing anything:
+--   - section 13 must already be run;
+--   - the unused notifications table from schema-original.sql (message/type/read columns,
+--     not used by the app) is dropped, but only if it is empty.
+do $$
+begin
+  if to_regprocedure('public.mod_keep(text, uuid)') is null then
+    raise exception 'Run section 13 before section 12';
+  end if;
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'notifications'
+               and column_name = 'message') then
+    if exists (select 1 from public.notifications) then
+      raise exception 'The old public.notifications table has rows: check them before dropping it';
+    end if;
+    drop table public.notifications;
+  end if;
+end $$;
+
+-- 12b. One row per recipient, kind and post while unread. New activity on the same post bumps
+-- count and updated_at on the existing unread row (unique index below). Once read, the next
+-- activity starts a new row.
+create table public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,   -- the recipient
+  kind text not null check (kind in ('post_comments', 'thread_reply',
+                                     'report_kept', 'report_removed', 'content_removed')),
+  post_id uuid references public.posts on delete set null,
+  count int not null default 1 check (count >= 1),
+  -- Username of the newest NON-anonymous commenter, copied as plain text when they comment.
+  -- Anonymous comments never set it. Always null for moderator notifications.
+  last_actor_name text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  read_at timestamptz
+);
+
+create unique index notifications_unread_key
+  on public.notifications (user_id, kind, post_id) where read_at is null;
+create index notifications_user_updated_idx
+  on public.notifications (user_id, updated_at desc);
+
+-- 12c. Muted posts: no comment notifications from these posts for this user.
+create table public.notification_mutes (
+  user_id uuid not null references auth.users on delete cascade,
+  post_id uuid not null references public.posts on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id)
+);
+create index notification_mutes_post_idx on public.notification_mutes (post_id);
+
+-- 12d. Comment notifications on or off (moderator notifications are always sent).
+-- Users change it through the existing "Users can update their own profile" policy.
+alter table public.profiles add column notify_replies boolean not null default true;
+
+-- 12e. RLS. Supabase grants new tables to anon and authenticated by default, so revoke all
+-- first. No insert grant on notifications: only the definer functions below write them.
+-- Users may update only read_at (column grant), only on their own rows (policy).
+alter table public.notifications enable row level security;
+revoke all on public.notifications from anon, authenticated;
+grant select, delete on public.notifications to authenticated;
+grant update (read_at) on public.notifications to authenticated;
+
+create policy "Users can view own notifications" on public.notifications
+  for select using (auth.uid() = user_id);
+create policy "Users can update own notifications" on public.notifications
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users can delete own notifications" on public.notifications
+  for delete using (auth.uid() = user_id);
+
+alter table public.notification_mutes enable row level security;
+revoke all on public.notification_mutes from anon, authenticated;
+grant select, insert, delete on public.notification_mutes to authenticated;
+
+create policy "Users can view own mutes" on public.notification_mutes
+  for select using (auth.uid() = user_id);
+create policy "Users can add own mutes" on public.notification_mutes
+  for insert with check (auth.uid() = user_id);
+create policy "Users can delete own mutes" on public.notification_mutes
+  for delete using (auth.uid() = user_id);
+
+-- 12f. Internal helper: upsert one notification for each distinct recipient.
+--   - Skips null ids and the current user (auth.uid()), so nobody is notified about their own
+--     comment or moderator action.
+--   - On an existing unread row: count + 1, updated_at = now(). last_actor_name changes only
+--     when a name is passed (null, from an anonymous comment or a moderator, keeps the old one;
+--     on a new row it stays null).
+-- Not callable by any client (revoked in 12k); the definer functions below run as its owner.
+create function public.notify_users(p_recipients uuid[], p_kind text, p_post_id uuid, p_actor_name text)
+returns void
+language sql security definer set search_path = '' as $$
+  insert into public.notifications as n (user_id, kind, post_id, last_actor_name)
+  select distinct r.id, p_kind, p_post_id, p_actor_name
+  from unnest(p_recipients) as r(id)
+  where r.id is not null
+    and r.id is distinct from auth.uid()
+  on conflict (user_id, kind, post_id) where read_at is null
+  do update set count = n.count + 1,
+                updated_at = now(),
+                last_actor_name = coalesce(excluded.last_actor_name, n.last_actor_name);
+$$;
+
+-- 12g. New comment -> notify the post owner and the other people in the thread.
+-- Runs AFTER insert, so comments rejected at insert (blocked terms, rate limit; sections 7
+-- and 8) never notify anyone. Auto-hide needs 3 reports, which a new comment can't have yet;
+-- mod_hidden is checked anyway in case content is ever hidden at insert.
+create function public.notify_on_comment() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  owner_id uuid;
+  actor text;   -- stays null for anonymous comments
+begin
+  if new.mod_hidden then
+    return null;
+  end if;
+
+  select p.user_id into owner_id from public.posts p where p.id = new.post_id;
+
+  if not coalesce(new.is_anonymous, false) then
+    select pr.username into actor from public.profiles pr where pr.id = new.user_id;
+  end if;
+
+  -- Post owner: unless they wrote this comment, muted the post, or turned replies off.
+  if owner_id is not null
+     and owner_id <> new.user_id
+     and not exists (select 1 from public.notification_mutes m
+                     where m.user_id = owner_id and m.post_id = new.post_id)
+     and exists (select 1 from public.profiles pr
+                 where pr.id = owner_id and pr.notify_replies) then
+    perform public.notify_users(array[owner_id], 'post_comments', new.post_id, actor);
+  end if;
+
+  -- Everyone else who has commented on this post (each once): not the commenter, not the
+  -- post owner, not anyone who muted the post or turned replies off.
+  perform public.notify_users(
+    array(
+      select distinct c.user_id
+      from public.comments c
+      join public.profiles pr on pr.id = c.user_id
+      where c.post_id = new.post_id
+        and c.user_id <> new.user_id
+        and c.user_id is distinct from owner_id
+        and pr.notify_replies
+        and not exists (select 1 from public.notification_mutes m
+                        where m.user_id = c.user_id and m.post_id = new.post_id)
+    ),
+    'thread_reply', new.post_id, actor);
+
+  return null;
+end $$;
+
+create trigger comments_notify after insert on public.comments
+  for each row execute function public.notify_on_comment();
+
+-- 12h. Moderator actions, re-created from section 13. Checks, updates, log rows, errors and
+-- permissions are unchanged (create or replace keeps the existing grants). Lines added
+-- for notifications are marked "12:".
+--   - Reporters whose reports this action resolves get report_kept / report_removed (once each).
+--   - On hide or delete, the author gets content_removed, unless a moderator had already
+--     hidden it (they were told then).
+--   - post_id is the post, or the comment's post. No name is ever set. The moderator is never
+--     notified about their own action (notify_users skips auth.uid()).
+
+-- Keep: resolve its reports and show it again.
+create or replace function public.mod_keep(target_type text, target_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  reporters uuid[];   -- 12: people whose reports this call resolves
+  item_post uuid;     -- 12: the post, or the comment's post
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  if mod_keep.target_type = 'post' then
+    update posts p set mod_hidden = false where p.id = mod_keep.target_id;
+    if not found then raise exception 'NOT_FOUND'; end if;
+    with resolved as (
+      update reports r set resolved_at = now()
+      where r.post_id = mod_keep.target_id and r.comment_id is null and r.resolved_at is null
+      returning r.user_id
+    )
+    select array_agg(distinct resolved.user_id) into reporters from resolved;   -- 12
+    item_post := mod_keep.target_id;                                             -- 12
+  elsif mod_keep.target_type = 'comment' then
+    update comments c set mod_hidden = false where c.id = mod_keep.target_id
+    returning c.post_id into item_post;                                          -- 12
+    if not found then raise exception 'NOT_FOUND'; end if;
+    with resolved as (
+      update reports r set resolved_at = now()
+      where r.comment_id = mod_keep.target_id and r.resolved_at is null
+      returning r.user_id
+    )
+    select array_agg(distinct resolved.user_id) into reporters from resolved;   -- 12
+  else
+    raise exception 'BAD_TARGET';
+  end if;
+  insert into mod_log (admin_id, action, target_type, target_id)
+  values (auth.uid(), 'keep', mod_keep.target_type, mod_keep.target_id);
+  perform public.notify_users(reporters, 'report_kept', item_post, null);       -- 12
+end $$;
+
+-- Hide: hidden by a moderator (until kept), and its reports resolved.
+create or replace function public.mod_hide(target_type text, target_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  reporters uuid[];      -- 12: people whose reports this call resolves
+  item_post uuid;        -- 12: the post, or the comment's post
+  author uuid;           -- 12: who wrote it (used only as a recipient, never returned)
+  was_hidden boolean;    -- 12: already hidden by a moderator before this call
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  if mod_hide.target_type = 'post' then
+    select p.user_id, p.mod_hidden into author, was_hidden                       -- 12
+    from posts p where p.id = mod_hide.target_id for update;                     -- 12
+    update posts p set mod_hidden = true where p.id = mod_hide.target_id;
+    if not found then raise exception 'NOT_FOUND'; end if;
+    with resolved as (
+      update reports r set resolved_at = now()
+      where r.post_id = mod_hide.target_id and r.comment_id is null and r.resolved_at is null
+      returning r.user_id
+    )
+    select array_agg(distinct resolved.user_id) into reporters from resolved;   -- 12
+    item_post := mod_hide.target_id;                                             -- 12
+  elsif mod_hide.target_type = 'comment' then
+    select c.user_id, c.mod_hidden, c.post_id into author, was_hidden, item_post -- 12
+    from comments c where c.id = mod_hide.target_id for update;                  -- 12
+    update comments c set mod_hidden = true where c.id = mod_hide.target_id;
+    if not found then raise exception 'NOT_FOUND'; end if;
+    with resolved as (
+      update reports r set resolved_at = now()
+      where r.comment_id = mod_hide.target_id and r.resolved_at is null
+      returning r.user_id
+    )
+    select array_agg(distinct resolved.user_id) into reporters from resolved;   -- 12
+  else
+    raise exception 'BAD_TARGET';
+  end if;
+  insert into mod_log (admin_id, action, target_type, target_id)
+  values (auth.uid(), 'hide', mod_hide.target_type, mod_hide.target_id);
+  perform public.notify_users(reporters, 'report_removed', item_post, null);    -- 12
+  if not was_hidden then                                                         -- 12
+    perform public.notify_users(array[author], 'content_removed', item_post, null);
+  end if;
+end $$;
+
+-- Delete: logged first, then deleted (its comments, replies and reports cascade).
+-- If nothing was deleted, the whole call is rolled back, log row included.
+-- 12: notifications are written BEFORE the delete: the reports they come from cascade away,
+-- and a deleted post's id could not be stored after it is gone. When a post is deleted, the
+-- notifications.post_id foreign key then sets those rows' post_id to null (on delete set null).
+create or replace function public.mod_delete(target_type text, target_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  reporters uuid[];      -- 12: people with unresolved reports on it
+  item_post uuid;        -- 12: the post, or the comment's post
+  author uuid;           -- 12: who wrote it (used only as a recipient, never returned)
+  was_hidden boolean;    -- 12: already hidden by a moderator (author was told then)
+begin
+  if not exists (select 1 from admins a where a.user_id = auth.uid()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+  if mod_delete.target_type not in ('post', 'comment') then
+    raise exception 'BAD_TARGET';
+  end if;
+  insert into mod_log (admin_id, action, target_type, target_id)
+  values (auth.uid(), 'delete', mod_delete.target_type, mod_delete.target_id);
+
+  -- 12: gather recipients and notify while the item and its reports still exist.
+  if mod_delete.target_type = 'post' then
+    select p.user_id, p.mod_hidden, p.id into author, was_hidden, item_post
+    from posts p where p.id = mod_delete.target_id for update;
+    select array_agg(distinct r.user_id) into reporters
+    from reports r
+    where r.post_id = mod_delete.target_id and r.comment_id is null and r.resolved_at is null;
+  else
+    select c.user_id, c.mod_hidden, c.post_id into author, was_hidden, item_post
+    from comments c where c.id = mod_delete.target_id for update;
+    select array_agg(distinct r.user_id) into reporters
+    from reports r
+    where r.comment_id = mod_delete.target_id and r.resolved_at is null;
+  end if;
+  -- If the item doesn't exist, reporters and author are null and nothing is written.
+  perform public.notify_users(reporters, 'report_removed', item_post, null);
+  if author is not null and not was_hidden then
+    perform public.notify_users(array[author], 'content_removed', item_post, null);
+  end if;
+
+  if mod_delete.target_type = 'post' then
+    delete from posts p where p.id = mod_delete.target_id;
+  else
+    delete from comments c where c.id = mod_delete.target_id;
+  end if;
+  if not found then raise exception 'NOT_FOUND'; end if;
+end $$;
+
+-- 12i. The caller's notifications. First removes the caller's old ones (age is counted from
+-- updated_at, the last activity): read and older than 30 days, unread and older than 60.
+-- Then returns the newest 50. Never returns a user_id.
+-- Post visibility goes through feed_posts, so the usual rules apply (gone, or hidden from
+-- the caller -> not visible). For a post the caller can't see, snippet is '' and post_id is
+-- returned as null, so the UI never links to a post it can't open.
+create function public.my_notifications()
+returns table (
+  id uuid, kind text, count int, last_actor_name text,
+  read_at timestamptz, updated_at timestamptz, post_id uuid, snippet text
+)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  if auth.uid() is null then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  delete from public.notifications n
+  where n.user_id = auth.uid()
+    and ((n.read_at is not null and n.updated_at < now() - interval '30 days')
+      or (n.read_at is null     and n.updated_at < now() - interval '60 days'));
+
+  return query
+  select n.id, n.kind, n.count, n.last_actor_name, n.read_at, n.updated_at,
+         fp.id,
+         coalesce(left(fp.content, 60), '')
+  from public.notifications n
+  left join public.feed_posts fp on fp.id = n.post_id
+  where n.user_id = auth.uid()
+  order by n.updated_at desc
+  limit 50;
+end $$;
+
+-- 12j. Badge count, mark all read, mute toggle. All only for auth.uid().
+-- The count leaves out unread rows past 60 days, which my_notifications would delete anyway.
+create function public.unread_notification_count() returns int
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int
+  from public.notifications n
+  where n.user_id = auth.uid()
+    and n.read_at is null
+    and n.updated_at >= now() - interval '60 days';
+$$;
+
+create function public.mark_notifications_read() returns void
+language sql security definer set search_path = '' as $$
+  update public.notifications n
+  set read_at = now()
+  where n.user_id = auth.uid() and n.read_at is null;
+$$;
+
+-- Returns true if the post is now muted, false if unmuted. Unmuting always works; muting
+-- needs a post the caller can see (NOT_FOUND otherwise, same as a missing post).
+create function public.toggle_post_mute(post_id uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  delete from public.notification_mutes m
+  where m.user_id = auth.uid() and m.post_id = toggle_post_mute.post_id;
+  if found then
+    return false;
+  end if;
+
+  if not exists (select 1 from public.feed_posts fp where fp.id = toggle_post_mute.post_id) then
+    raise exception 'NOT_FOUND';
+  end if;
+  insert into public.notification_mutes (user_id, post_id)
+  values (auth.uid(), toggle_post_mute.post_id)
+  on conflict do nothing;
+  return true;
+end $$;
+
+-- 12k. Grants. Supabase grants new functions to anon directly, so anon is revoked by name.
+-- Internal functions: nobody (the definer functions and trigger run as their owner).
+revoke execute on function
+  public.notify_users(uuid[], text, uuid, text), public.notify_on_comment()
+  from public, anon, authenticated;
+
+revoke execute on function
+  public.my_notifications(), public.unread_notification_count(),
+  public.mark_notifications_read(), public.toggle_post_mute(uuid)
+  from public, anon;
+grant execute on function
+  public.my_notifications(), public.unread_notification_count(),
+  public.mark_notifications_read(), public.toggle_post_mute(uuid)
+  to authenticated;
+
+commit;
