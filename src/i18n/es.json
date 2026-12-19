@@ -90,6 +90,7 @@
   "install.stepsIos": "iPhone: toca Compartir y luego Agregar a pantalla de inicio.",
   "install.stepsAndroid": "Android: toca el menú y luego Instalar app.",
   "me.verified": "Correo verificado",
+  "me.joined": "Se unió en {date}",
   "me.alerts": "Alertas",
   "me.alertSafety": "Alertas de seguridad cerca de mí",
   "me.alertReplies": "Respuestas a mis publicaciones",

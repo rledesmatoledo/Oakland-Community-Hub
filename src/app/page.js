@@ -276,7 +276,7 @@ export default function HomePage() {
 
       supabase
         .from('profiles')
-        .select('username, zip_code')
+        .select('username, zip_code, created_at')
         .eq('id', user.id)
         .maybeSingle()
         .then(({ data, error }) => {

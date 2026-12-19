@@ -90,6 +90,7 @@
   "install.stepsIos": "iPhone: tap Share, then Add to Home Screen.",
   "install.stepsAndroid": "Android: tap the menu, then Install app.",
   "me.verified": "Email verified",
+  "me.joined": "Joined {date}",
   "me.alerts": "Alerts",
   "me.alertSafety": "Safety alerts near me",
   "me.alertReplies": "Replies to my posts",

@@ -4,6 +4,8 @@ import Link from 'next/link'
 import InstallRow from './InstallRow'
 import LanguageToggle from './LanguageToggle'
 import Switch from './Switch'
+import Avatar from './Avatar'
+import { shortMonthYear } from '@/lib/timeAgo'
 
 const ALERTS = [
   { id: 'alert-safety', labelKey: 'me.alertSafety' },
@@ -21,19 +23,30 @@ function Section({ title, children }) {
 
 // modCount: items needing review, only set for admins (null hides the row)
 export default function MeTab({ profile, loading, postCount, modCount, onLogout }) {
-  const { t } = useLanguage()
+  const { lang, t } = useLanguage()
+  const name = loading ? '' : profile?.username || t('common.resident')
   return (
     <div>
-      <h1 className="font-display font-extrabold text-3xl text-ink tracking-[-0.02em]">
-        {/* blank (but same height) until the profile loads */}
-        {loading ? ' ' : profile?.username || t('common.resident')}
-      </h1>
-      <p className="flex items-center gap-1.5 text-sm text-muted mt-1">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-brand" aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
-        {t('me.verified')} · {loading ? '' : profile?.zip_code || 'Oakland'}
-      </p>
+      <section className="bg-surface border border-line rounded-xl p-4 flex items-center gap-3.5">
+        <Avatar name={name} size={52} />
+        <div className="min-w-0">
+          {/* blank (but same height) until the profile loads */}
+          <h1 className="font-display font-bold text-xl text-ink tracking-[-0.01em] leading-tight truncate">
+            {name || '\u00a0'}
+          </h1>
+          <p className="flex items-center gap-1.5 text-sm text-muted mt-0.5">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-brand flex-shrink-0" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            {t('me.verified')} · {loading ? '' : profile?.zip_code || 'Oakland'}
+          </p>
+          {profile?.created_at && (
+            <p className="text-sm text-muted mt-0.5">
+              {t('me.joined', { date: shortMonthYear(profile.created_at, lang) })}
+            </p>
+          )}
+        </div>
+      </section>
 
       <Link
         href="/me/posts"

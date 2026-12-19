@@ -58,3 +58,8 @@ export function monthLabel(datetime, lang) {
 export function shortDate(datetime, lang) {
   return format(new Date(datetime), lang, { month: 'short', day: 'numeric', year: 'numeric' })
 }
+
+// "Dec 2026" / "dic 2026"
+export function shortMonthYear(datetime, lang) {
+  return format(new Date(datetime), lang, { month: 'short', year: 'numeric' })
+}
