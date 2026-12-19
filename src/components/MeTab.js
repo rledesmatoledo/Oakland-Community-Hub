@@ -3,7 +3,6 @@ import { useLanguage } from '@/i18n/LanguageProvider'
 import Link from 'next/link'
 import InstallRow from './InstallRow'
 import LanguageToggle from './LanguageToggle'
-import Switch from './Switch'
 import Avatar from './Avatar'
 import { shortMonthYear } from '@/lib/timeAgo'
 
@@ -15,11 +14,16 @@ const ALERTS = [
 function Section({ title, children }) {
   return (
     <section className="mt-8">
-      <h2 className="font-display font-bold text-xl text-ink tracking-[-0.01em] mb-1">{title}</h2>
+      <h2 className="font-display font-bold text-xl text-ink tracking-[-0.01em] mb-2">{title}</h2>
       {children}
     </section>
   )
 }
+
+// White card with rows separated by thin dividers
+const CARD = 'bg-surface border border-line rounded-xl divide-y divide-line'
+const ROW = 'min-h-11 px-4 flex items-center justify-between gap-4'
+const LINK_ROW = `${ROW} py-3 text-base text-brand font-medium`
 
 // modCount: items needing review, only set for admins (null hides the row)
 export default function MeTab({ profile, loading, postCount, modCount, onLogout }) {
@@ -48,70 +52,69 @@ export default function MeTab({ profile, loading, postCount, modCount, onLogout 
         </div>
       </section>
 
-      <Link
-        href="/me/posts"
-        className="mt-6 flex items-center justify-between gap-4 min-h-11 py-3 border-y border-line text-base text-brand font-medium"
-      >
-        {t('yourPosts.title')}
-        <span className="flex items-center gap-3">
-          {/* blank until the feed loads */}
-          <span className="text-muted font-normal">{postCount}</span>
-          <span aria-hidden="true">›</span>
-        </span>
-      </Link>
-
-      {modCount != null && (
-        <Link
-          href="/mod"
-          className="flex items-center justify-between gap-4 min-h-11 py-3 border-b border-line text-base text-brand font-medium"
-        >
-          <span className="flex items-center gap-2">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
-            </svg>
-            {t('mod.title')}
-          </span>
-          <span className="flex items-center gap-3">
-            {modCount > 0 && (
-              <span className="min-w-6 h-6 px-1.5 rounded-full bg-danger text-white text-sm font-semibold flex items-center justify-center">
-                {modCount}
-                <span className="sr-only"> {t('mod.statReview')}</span>
+      <ul className={`mt-4 ${CARD}`}>
+        <li>
+          <Link href="/me/posts" className={LINK_ROW}>
+            {t('yourPosts.title')}
+            <span className="flex items-center gap-3">
+              {/* blank until the feed loads */}
+              <span className="text-muted font-normal">{postCount}</span>
+              <span aria-hidden="true">›</span>
+            </span>
+          </Link>
+        </li>
+        {modCount != null && (
+          <li>
+            <Link href="/mod" className={LINK_ROW}>
+              <span className="flex items-center gap-2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
+                </svg>
+                {t('mod.title')}
               </span>
-            )}
-            <span aria-hidden="true">›</span>
-          </span>
-        </Link>
-      )}
+              <span className="flex items-center gap-3">
+                {modCount > 0 && (
+                  <span className="min-w-6 h-6 px-1.5 rounded-full bg-danger text-white text-sm font-semibold flex items-center justify-center">
+                    {modCount}
+                    <span className="sr-only"> {t('mod.statReview')}</span>
+                  </span>
+                )}
+                <span aria-hidden="true">›</span>
+              </span>
+            </Link>
+          </li>
+        )}
+      </ul>
 
+      {/* Not built yet: a "Soon" label instead of a switch (Switch.js is ready for when they ship) */}
       <Section title={t('me.alerts')}>
-        <ul className="divide-y divide-line">
+        <ul className={CARD}>
           {ALERTS.map(a => (
-            <li key={a.id} className="py-2 flex items-center justify-between gap-4">
-              <div>
-                <p id={a.id} className="text-base text-ink">{t(a.labelKey)}</p>
-                <p className="text-sm text-muted">{t('me.comingSoon')}</p>
-              </div>
-              <Switch checked={false} labelledBy={a.id} disabled />
+            <li key={a.id} className={`${ROW} py-3`}>
+              <p className="text-base text-ink">{t(a.labelKey)}</p>
+              <span className="flex-shrink-0 rounded-full px-2.5 py-0.5 bg-line-soft text-sm font-medium text-muted">
+                {t('me.soon')}
+              </span>
             </li>
           ))}
         </ul>
       </Section>
 
       <Section title={t('me.privacy')}>
-        <ul className="divide-y divide-line">
-          <li className="py-3">
+        <ul className={CARD}>
+          <li className="px-4 py-3">
             <p className="text-base text-ink">{t('me.anonymousTitle')}</p>
             <p className="text-sm text-muted mt-0.5">
               {t('me.anonymousText')}
             </p>
           </li>
-          <li className="py-3 flex items-center justify-between gap-4">
+          <li className={`${ROW} pr-2`}>
             <p className="text-base text-ink">{t('common.language')}</p>
             <LanguageToggle />
           </li>
           <li>
-            <Link href="/privacy" className="flex items-center justify-between gap-4 min-h-11 py-3 text-base text-brand font-medium">
-              {t('me.privacy')}
+            <Link href="/privacy" className={LINK_ROW}>
+              {t('me.privacyPolicy')}
               <span aria-hidden="true">›</span>
             </Link>
           </li>
@@ -122,7 +125,7 @@ export default function MeTab({ profile, loading, postCount, modCount, onLogout 
 
       <button
         onClick={onLogout}
-        className="mt-8 min-h-11 px-5 rounded-[10px] border border-field-border text-base font-medium text-ink"
+        className="mt-8 w-full min-h-11 rounded-[10px] border border-field-border bg-surface text-base font-medium text-ink"
       >
         {t('me.signOut')}
       </button>
