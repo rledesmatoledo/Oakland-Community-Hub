@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isRateLimited } from '@/lib/rateLimit'
 
-// Upvote, report and delete for posts (report and delete for comments). Used by the
-// feed, Post detail and Your posts.
+// Upvote, report, delete and mute for posts (report and delete for comments). Used by
+// the feed, Post detail and Your posts.
 // onPostChanged(id), if given, refreshes just that post after an upvote; otherwise
 // onPostsChanged() reloads the list.
 export function usePostActions({ supabase, user, onPostsChanged, onPostChanged, onPostDeleted, onCommentsChanged }) {
@@ -11,6 +11,45 @@ export function usePostActions({ supabase, user, onPostsChanged, onPostChanged, 
   const [reportStatuses, setReportStatuses] = useState({})
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [deleteErrors, setDeleteErrors] = useState({})
+  const [mutes, setMutes] = useState({})   // post id -> true/false, once checked
+  const [savingMute, setSavingMute] = useState(null)   // post id
+  const [muteNotice, setMuteNotice] = useState(null)   // { postId, key, error }
+
+  // The "Muted" confirmation goes away on its own
+  useEffect(() => {
+    if (!muteNotice) return
+    const timer = setTimeout(() => setMuteNotice(null), 3000)
+    return () => clearTimeout(timer)
+  }, [muteNotice])
+
+  // Checked when the "···" menu opens. RLS returns only the user's own mutes.
+  async function checkMute(postId) {
+    if (mutes[postId] !== undefined) return
+    const { data, error } = await supabase
+      .from('notification_mutes')
+      .select('post_id')
+      .eq('post_id', postId)
+      .maybeSingle()
+    if (error) {
+      console.log(error)
+      return
+    }
+    setMutes(prev => ({ ...prev, [postId]: Boolean(data) }))
+  }
+
+  async function toggleMute(postId) {
+    setSavingMute(postId)
+    const { data, error } = await supabase.rpc('toggle_post_mute', { post_id: postId })
+    setSavingMute(null)
+    if (error) {
+      console.log(error)
+      setMuteNotice({ postId, key: 'menu.muteError', error: true })
+      return
+    }
+    // The answer is the new state, even if another device changed it meanwhile
+    setMutes(prev => ({ ...prev, [postId]: data === true }))
+    setMuteNotice({ postId, key: data === true ? 'menu.muted' : 'menu.unmuted' })
+  }
 
   async function toggleUpvote(post) {
     if (post.i_upvoted) {
@@ -83,11 +122,23 @@ export function usePostActions({ supabase, user, onPostsChanged, onPostChanged, 
     }
   }
 
-  // Upvote / Report / Delete props for one post (feed card and detail)
+  // Mute item in a post's "···" menu. muted is undefined until checked.
+  function mutePropsFor(postId) {
+    return {
+      muted: mutes[postId],
+      saving: savingMute === postId,
+      notice: muteNotice?.postId === postId ? muteNotice : null,
+      onCheck: () => checkMute(postId),
+      onToggle: () => toggleMute(postId),
+    }
+  }
+
+  // Upvote / Report / Delete / Mute props for one post (feed card and detail)
   function actionPropsFor(post) {
     return {
       onToggleUpvote: () => toggleUpvote(post),
       report: reportPropsFor('post', post.id, post.id),
+      mute: mutePropsFor(post.id),
       deleteProps,
     }
   }

@@ -4,12 +4,8 @@ import Link from 'next/link'
 import InstallRow from './InstallRow'
 import LanguageToggle from './LanguageToggle'
 import Avatar from './Avatar'
+import Switch from './Switch'
 import { shortMonthYear } from '@/lib/timeAgo'
-
-const ALERTS = [
-  { id: 'alert-safety', labelKey: 'me.alertSafety' },
-  { id: 'alert-replies', labelKey: 'me.alertReplies' },
-]
 
 function Section({ title, children }) {
   return (
@@ -25,8 +21,12 @@ const CARD = 'bg-surface border border-line rounded-xl divide-y divide-line'
 const ROW = 'min-h-11 px-4 flex items-center justify-between gap-4'
 const LINK_ROW = `${ROW} py-3 text-base text-brand font-medium`
 
-// modCount: items needing review, only set for admins (null hides the row)
-export default function MeTab({ profile, loading, postCount, modCount, onLogout }) {
+// modCount: items needing review, only set for admins (null hides the row).
+// The replies switch is profile.notify_replies; the parent saves it and reverts on error.
+export default function MeTab({
+  profile, loading, postCount, modCount,
+  onNotifyRepliesChange, notifyRepliesSaving, notifyRepliesError, onLogout,
+}) {
   const { lang, t } = useLanguage()
   const name = loading ? '' : profile?.username || t('common.resident')
   return (
@@ -86,18 +86,41 @@ export default function MeTab({ profile, loading, postCount, modCount, onLogout 
         )}
       </ul>
 
-      {/* Not built yet: a "Soon" label instead of a switch (Switch.js is ready for when they ship) */}
       <Section title={t('me.alerts')}>
         <ul className={CARD}>
-          {ALERTS.map(a => (
-            <li key={a.id} className={`${ROW} py-3`}>
-              <p className="text-base text-ink">{t(a.labelKey)}</p>
-              <span className="flex-shrink-0 rounded-full px-2.5 py-0.5 bg-line-soft text-sm font-medium text-muted">
-                {t('me.soon')}
-              </span>
-            </li>
-          ))}
+          <li className={`${ROW} py-3`}>
+            <div>
+              <p id="alert-replies" className="text-base text-ink">{t('me.alertReplies')}</p>
+              <p id="alert-replies-text" className="text-sm text-muted mt-0.5">{t('me.alertRepliesText')}</p>
+            </div>
+            <Switch
+              checked={profile?.notify_replies ?? true}
+              onChange={onNotifyRepliesChange}
+              labelledBy="alert-replies"
+              describedBy="alert-replies-text"
+              disabled={loading || !profile || notifyRepliesSaving}
+            />
+          </li>
+          {/* Moderator notifications can't be turned off */}
+          <li className={`${ROW} py-3`}>
+            <div>
+              <p className="text-base text-ink">{t('me.alertMod')}</p>
+              <p className="text-sm text-muted mt-0.5">{t('me.alertModText')}</p>
+            </div>
+            <span className="flex-shrink-0 text-sm text-muted">{t('me.alwaysOn')}</span>
+          </li>
+          {/* Not built yet: a "Soon" label instead of a switch */}
+          <li className={`${ROW} py-3`}>
+            <p className="text-base text-ink">{t('me.alertSafety')}</p>
+            <span className="flex-shrink-0 rounded-full px-2.5 py-0.5 bg-line-soft text-sm font-medium text-muted">
+              {t('me.soon')}
+            </span>
+          </li>
         </ul>
+        {notifyRepliesError && (
+          <p role="alert" className="text-sm text-danger mt-2">{t('me.alertsError')}</p>
+        )}
+        <p className="text-sm text-muted mt-2">{t('me.alertsNote')}</p>
       </Section>
 
       <Section title={t('me.privacy')}>

@@ -8,9 +8,9 @@ export async function generateMetadata() {
   return { title: `${t('privacy.title')} · Oakland Hub` }
 }
 
-function Section({ title, children }) {
+function Section({ id, title, children }) {
   return (
-    <section className="py-6 flex flex-col gap-3">
+    <section id={id} className="py-6 flex flex-col gap-3 scroll-mt-4">
       <h2 className="font-display font-bold text-xl text-ink tracking-[-0.01em]">{title}</h2>
       {children}
     </section>
@@ -75,7 +75,8 @@ export default async function PrivacyPage() {
             <p>{t('privacy.legal.text')}</p>
           </Section>
 
-          <Section title={t('privacy.moderation.title')}>
+          {/* Linked from notifications ("See rules"): the closest thing to house rules for now */}
+          <Section id="moderation" title={t('privacy.moderation.title')}>
             <p>{t('privacy.moderation.text')}</p>
           </Section>
 

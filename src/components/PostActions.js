@@ -4,10 +4,10 @@ import HiddenNote from './HiddenNote'
 import MoreMenu from './MoreMenu'
 import ReportPicker from './ReportPicker'
 
-// Upvote row with the "···" menu (Report / Delete), plus the report reason
+// Upvote row with the "···" menu (Mute, and Report or Delete), plus the report reason
 // picker. Used by PostCard and PostDetail. `children` go right after the upvote
 // button. A hidden post shows a note instead, and keeps only Delete.
-export default function PostActions({ post, onToggleUpvote, report, deleteProps, children }) {
+export default function PostActions({ post, onToggleUpvote, report, mute, deleteProps, children }) {
   const { t } = useLanguage()
   return (
     <>
@@ -37,6 +37,7 @@ export default function PostActions({ post, onToggleUpvote, report, deleteProps,
             ? { kind: 'post', id: post.id, message: t('delete.post') }
             : null}
           report={post.is_mine ? null : report}
+          mute={mute}
           deleteProps={deleteProps}
         />
       </div>

@@ -22,6 +22,7 @@ import { isBlocked } from '@/lib/blocked'
 import { monthKey, monthLabel } from '@/lib/timeAgo'
 import { useNow } from '@/lib/useNow'
 import { loadNeedsReviewCount } from '@/lib/mod'
+import { useUnreadNotifications } from '@/lib/useUnreadNotifications'
 import Landing from '@/components/Landing'
 import OakLogo from '@/components/OakLogo'
 
@@ -31,6 +32,10 @@ const EVENTS_REFRESH_MS = 60 * 60_000
 const NEWS_REFRESH_MS = 30 * 60_000
 const PULL_DISTANCE_PX = 70
 const PAGE_SIZE = 25
+
+// Post detail opened from another page: its back button goes there
+const BACK_LABELS = { mod: 'mod.title', yourPosts: 'yourPosts.title', notifications: 'notifications.title' }
+const BACK_ROUTES = { mod: '/mod', yourPosts: '/me/posts', notifications: '/notifications' }
 
 // One page of the feed, newest first: the first page, or the posts older than
 // `before`. Asks for one extra row, which says whether there's another page.
@@ -71,7 +76,7 @@ export default function HomePage() {
   const [posting, setPosting] = useState(false)
   const [postError, setPostError] = useState(false)
   const [openPostId, setOpenPostId] = useState(null)   // post shown in Post detail
-  const [openedFrom, setOpenedFrom] = useState(null)   // 'yourPosts' or 'mod' when the open post came from a link
+  const [openedFrom, setOpenedFrom] = useState(null)   // 'yourPosts', 'mod' or 'notifications' when the open post came from a link
   const [modCount, setModCount] = useState(null)   // items needing review; null unless an admin
   const [commentText, setCommentText] = useState('')
   const [replyTo, setReplyTo] = useState(null)
@@ -81,6 +86,9 @@ export default function HomePage() {
   const [replyError, setReplyError] = useState(false)
   const [profile, setProfile] = useState(null)
   const [profileLoaded, setProfileLoaded] = useState(false)
+  const [savingNotifyReplies, setSavingNotifyReplies] = useState(false)
+  const [notifyRepliesError, setNotifyRepliesError] = useState(false)
+  const unreadCount = useUnreadNotifications(supabase, Boolean(user))
   const [feedFilter, setFeedFilter] = useState('all')
   const filterRef = useRef('all')   // the filter loads are for, so answers for an old filter are dropped
   const feedScrollY = useRef(null)   // where the feed was scrolled before opening Compose/detail
@@ -242,7 +250,8 @@ export default function HomePage() {
       }
       setUser(user)
 
-      // Coming back from Your posts: /?tab=me, or /?post=<id> to open one.
+      // Coming back from Your posts: /?tab=me, or /?post=<id> to open one
+      // (&from=mod or &from=notifications when opened from those pages).
       // Closing the rights card opened from Help: /?tab=help
       const params = new URLSearchParams(window.location.search)
       const linkedPost = params.get('post')
@@ -250,7 +259,8 @@ export default function HomePage() {
       if (params.get('tab') === 'help') setActiveTab('help')
       if (linkedPost) {
         setOpenPostId(linkedPost)
-        setOpenedFrom(params.get('from') === 'mod' ? 'mod' : 'yourPosts')
+        const from = params.get('from')
+        setOpenedFrom(from === 'mod' || from === 'notifications' ? from : 'yourPosts')
         getComments(linkedPost)
         loadPost(linkedPost)   // it may be older than the first page
       }
@@ -276,7 +286,7 @@ export default function HomePage() {
 
       supabase
         .from('profiles')
-        .select('username, zip_code, created_at')
+        .select('username, zip_code, created_at, notify_replies')
         .eq('id', user.id)
         .maybeSingle()
         .then(({ data, error }) => {
@@ -494,6 +504,26 @@ export default function HomePage() {
     onCommentsChanged: getComments,
   })
 
+  // Me tab switch. Shows the new value right away; puts it back if saving fails.
+  async function changeNotifyReplies(value) {
+    if (savingNotifyReplies) return
+    setSavingNotifyReplies(true)
+    setNotifyRepliesError(false)
+    setProfile(prev => ({ ...prev, notify_replies: value }))
+    // RLS turns an update it doesn't allow into "0 rows", not an error, so check the count
+    const { error, count } = await supabase
+      .from('profiles')
+      .update({ notify_replies: value }, { count: 'exact' })
+      .eq('id', user.id)
+    if (ignoreLoads.current) return
+    setSavingNotifyReplies(false)
+    if (error || count === 0) {
+      if (error) console.log(error)
+      setProfile(prev => ({ ...prev, notify_replies: !value }))
+      setNotifyRepliesError(true)
+    }
+  }
+
   // This device only; other signed-in devices stay signed in
   async function handleLogout() {
     await supabase.auth.signOut({ scope: 'local' })
@@ -538,9 +568,9 @@ export default function HomePage() {
       <div className="min-h-screen">
         <PostDetail
           post={openPost}
-          backLabel={t(openedFrom === 'mod' ? 'mod.title' : openedFrom === 'yourPosts' ? 'yourPosts.title' : 'nav.feed')}
+          backLabel={t(BACK_LABELS[openedFrom] ?? 'nav.feed')}
           // replace, so the phone's back button doesn't reopen this screen
-          onBack={() => (openedFrom ? router.replace(openedFrom === 'mod' ? '/mod' : '/me/posts') : setOpenPostId(null))}
+          onBack={() => (openedFrom ? router.replace(BACK_ROUTES[openedFrom]) : setOpenPostId(null))}
           actionProps={actionPropsFor(openPost)}
           comments={comments[openPost.id]}
           replyTo={replyTo}
@@ -565,7 +595,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen">
 
-      <Header zipCode={profile?.zip_code} loading={!profileLoaded} onCompose={openCompose} />
+      <Header zipCode={profile?.zip_code} loading={!profileLoaded} onCompose={openCompose} unreadCount={unreadCount} />
 
       <div className="p-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         {activeTab === 'feed' && (
@@ -634,6 +664,9 @@ export default function HomePage() {
             loading={!profileLoaded}
             postCount={myPostCount}
             modCount={modCount}
+            onNotifyRepliesChange={changeNotifyReplies}
+            notifyRepliesSaving={savingNotifyReplies}
+            notifyRepliesError={notifyRepliesError}
             onLogout={handleLogout}
           />
         )}

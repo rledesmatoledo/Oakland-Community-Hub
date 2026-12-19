@@ -49,9 +49,11 @@ function DeleteDialog({ message, onCancel, onConfirm }) {
 
 const itemClass = 'block w-full min-h-11 px-4 text-left text-base whitespace-nowrap'
 
-// "···" menu on posts and comments: Delete on your own, Report on other people's. The delete confirm/error state lives in lib/usePostActions.js.
+// "···" menu on posts and comments: Delete on your own, Report on other people's, and
+// Mute notifications on every post. The delete, report and mute state lives in lib/usePostActions.js.
 // del: { kind, id, postId, message } or null. report: reportPropsFor result or null.
-export default function MoreMenu({ del, report, deleteProps }) {
+// mute: mutePropsFor result, posts only.
+export default function MoreMenu({ del, report, mute, deleteProps }) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
@@ -79,9 +81,17 @@ export default function MoreMenu({ del, report, deleteProps }) {
       {del && deleteProps.deleteErrors[key] && (
         <span className="text-sm text-danger">{t('delete.error')}</span>
       )}
+      {mute?.notice && (
+        <span role="status" className={`text-sm ${mute.notice.error ? 'text-danger' : 'text-muted'}`}>
+          {t(mute.notice.key)}
+        </span>
+      )}
       <span ref={ref} className="relative">
         <button
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            if (!open) mute?.onCheck()
+            setOpen(!open)
+          }}
           aria-label={t('menu.more')}
           aria-expanded={open}
           className="w-11 h-11 -mr-2 flex items-center justify-center text-lg font-bold text-muted hover:text-ink"
@@ -91,6 +101,19 @@ export default function MoreMenu({ del, report, deleteProps }) {
         {open && (
           // Opens upward so the bottom nav and reply bar never cover it
           <span className="absolute right-0 bottom-full z-10 block min-w-36 bg-surface border border-line rounded-xl">
+            {mute && (
+              // Disabled until we know whether it's muted
+              <button
+                disabled={mute.muted === undefined || mute.saving}
+                onClick={() => {
+                  setOpen(false)
+                  mute.onToggle()
+                }}
+                className={`${itemClass} text-ink disabled:text-muted`}
+              >
+                {t(mute.muted ? 'menu.unmute' : 'menu.mute')}
+              </button>
+            )}
             {del && (
               <button
                 onClick={() => {

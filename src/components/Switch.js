@@ -1,11 +1,13 @@
-// On/off switch (brand when on). Pass labelledBy to point at the visible label.
-export default function Switch({ checked, onChange, labelledBy, disabled = false }) {
+// On/off switch (brand when on). Pass labelledBy to point at the visible label,
+// and describedBy at a description, if there is one.
+export default function Switch({ checked, onChange, labelledBy, describedBy, disabled = false }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => onChange?.(!checked)}
       className="min-h-11 flex items-center flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
