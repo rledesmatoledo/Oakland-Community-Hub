@@ -7,7 +7,7 @@ const locale = lang => (lang === 'es' ? 'es-US' : 'en-US')
 const format = (date, lang, options) => date.toLocaleString(locale(lang), { timeZone: TIME_ZONE, ...options })
 
 // "7:42 PM" / "7:42 p. m."
-function clock(date, lang) {
+export function clock(date, lang) {
   const text = format(date, lang, { hour: 'numeric', minute: '2-digit' })
   return lang === 'es' ? text.replace(/([ap])\.\s?m\./g, '$1. m.') : text
 }
@@ -57,4 +57,19 @@ export function monthLabel(datetime, lang) {
 // "Dec 3, 2026" / "3 dic 2026"
 export function shortDate(datetime, lang) {
   return format(new Date(datetime), lang, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+// "Dec 2026" / "dic 2026"
+export function shortMonthYear(datetime, lang) {
+  return format(new Date(datetime), lang, { month: 'short', year: 'numeric' })
+}
+
+// Whole Oakland calendar days between datetime and now (0 = today, 1 = yesterday)
+export function daysAgo(datetime, now) {
+  return dayNumber(new Date(now)) - dayNumber(new Date(datetime))
+}
+
+// "Dec 15" / "15 dic"
+export function monthDay(datetime, lang) {
+  return format(new Date(datetime), lang, { month: 'short', day: 'numeric' })
 }

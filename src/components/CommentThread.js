@@ -1,6 +1,7 @@
 'use client'
 import { useLanguage } from '@/i18n/LanguageProvider'
 import AuthorName from './AuthorName'
+import Avatar from './Avatar'
 import HiddenNote from './HiddenNote'
 import MoreMenu from './MoreMenu'
 import ReportPicker from './ReportPicker'
@@ -16,40 +17,46 @@ export function commentAuthor(comment, t) {
 function CommentRow({ comment, hasReplies, postId, deleteProps, reportPropsFor, canReply, replyTo, onReplyTo }) {
   const { t } = useLanguage()
   const report = reportPropsFor('comment', comment.id, postId)
+  const name = commentAuthor(comment, t)
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-semibold text-ink"><AuthorName item={comment} name={commentAuthor(comment, t)} /></span>
-        <RelativeTime datetime={comment.created_at} className="text-sm text-muted flex-shrink-0" />
+    <div className="flex gap-2.5">
+      <div className="pt-0.5">
+        <Avatar name={name} anonymous={comment.is_anonymous} size={26} />
       </div>
-      <p className="text-base text-ink mt-1">{comment.content}</p>
-      {comment.is_hidden && <HiddenNote />}
-      <div className="flex items-center gap-5">
-        {canReply && !comment.is_hidden && (
-          <button
-            onClick={() => onReplyTo(comment.id)}
-            aria-pressed={replyTo === comment.id}
-            className={`min-h-11 text-sm ${
-              replyTo === comment.id ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
-            }`}
-          >
-            {t('comments.reply')}
-          </button>
-        )}
-        <MoreMenu
-          del={comment.is_mine
-            ? {
-                kind: 'comment',
-                id: comment.id,
-                postId,
-                message: t(hasReplies ? 'delete.commentReplies' : 'delete.comment'),
-              }
-            : null}
-          report={comment.is_mine ? null : report}
-          deleteProps={deleteProps}
-        />
+      <div className="flex-1 min-w-0">
+        <p className="text-sm">
+          <span className="font-semibold text-ink"><AuthorName item={comment} name={name} /></span>
+          <span className="text-muted"> · <RelativeTime datetime={comment.created_at} /></span>
+        </p>
+        <p className="text-base text-ink mt-0.5">{comment.content}</p>
+        {comment.is_hidden && <HiddenNote />}
+        <div className="flex items-center gap-5">
+          {canReply && !comment.is_hidden && (
+            <button
+              onClick={() => onReplyTo(comment.id)}
+              aria-pressed={replyTo === comment.id}
+              className={`min-h-11 text-sm ${
+                replyTo === comment.id ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
+              }`}
+            >
+              {t('comments.reply')}
+            </button>
+          )}
+          <MoreMenu
+            del={comment.is_mine
+              ? {
+                  kind: 'comment',
+                  id: comment.id,
+                  postId,
+                  message: t(hasReplies ? 'delete.commentReplies' : 'delete.comment'),
+                }
+              : null}
+            report={comment.is_mine ? null : report}
+            deleteProps={deleteProps}
+          />
+        </div>
+        <ReportPicker kind="comment" report={report} />
       </div>
-      <ReportPicker kind="comment" report={report} />
     </div>
   )
 }

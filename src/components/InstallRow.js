@@ -19,17 +19,17 @@ export default function InstallRow() {
   if (standalone) return null
 
   return (
-    <div className="mt-8 border-y border-line">
+    <div className="mt-8 bg-surface border border-line rounded-xl">
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls="install-steps"
-        className="w-full min-h-11 py-3 flex items-center justify-between gap-4 text-left text-base text-ink"
+        className="w-full min-h-11 px-4 py-3 flex items-center justify-between gap-4 text-left text-base text-ink"
       >
         {t('install.row')}
         <span className="text-muted" aria-hidden="true">{open ? '−' : '+'}</span>
       </button>
-      <div id="install-steps" hidden={!open} className="pb-3 text-sm text-muted">
+      <div id="install-steps" hidden={!open} className="px-4 pb-3 text-sm text-muted">
         <p>{t('install.stepsIos')}</p>
         <p className="mt-1">{t('install.stepsAndroid')}</p>
       </div>

@@ -1,13 +1,11 @@
 'use client'
 import { useLanguage } from '@/i18n/LanguageProvider'
 import { useRef, useState } from 'react'
-import AuthorName from './AuthorName'
 import PostActions from './PostActions'
 import CommentThread, { commentAuthor } from './CommentThread'
-import RelativeTime from './RelativeTime'
 import { topLevelId } from '@/lib/comments'
 import ReplyBar from './ReplyBar'
-import { CategoryTag, postAuthor } from './PostCard'
+import { PostByline } from './PostCard'
 
 // Full-screen view of one post and its replies.
 export default function PostDetail({
@@ -56,14 +54,10 @@ export default function PostDetail({
       </button>
 
       <article className="mt-2 pb-2 border-b border-line">
-        <div className="flex items-center justify-between gap-3">
-          <CategoryTag category={post.category} />
-          <RelativeTime datetime={post.created_at} className="text-sm text-muted" />
-        </div>
+        <PostByline post={post} avatarSize={34} />
         <p className="font-display font-bold text-2xl leading-snug tracking-[-0.01em] text-ink mt-3">
           {post.content}
         </p>
-        <p className="text-sm text-muted mt-3"><AuthorName item={post} name={postAuthor(post, t)} /></p>
         <div className="mt-1">
           <PostActions post={post} {...actionProps} />
         </div>
